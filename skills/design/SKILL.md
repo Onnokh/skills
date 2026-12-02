@@ -1,11 +1,11 @@
 ---
 name: design
-description: Designs and reviews interfaces with the better-* skills for accessibility, layout, writing, typography, color and UI polish, and aligns edges with the gridlines skill. Use to create a new screen, flow, component or frame (in code, in a design tool through its MCP, or as a spec), to review an existing one into one ranked report, or to align edges and fix padding or margins.
+description: Designs and reviews interfaces with the better-* skills for accessibility, layout, writing, typography, color and UI polish, sets spacing with spacing-rhythm, keeps the result from looking generated with anti-slop, and aligns edges with the gridlines skill. Use to create a new screen, flow, component or frame (in code, in a design tool through its MCP, or as a spec), to review an existing one into one ranked report, or to align edges and fix padding or margins.
 ---
 
 # Design
 
-This skill routes interface work to the `better-*` skills and applies their rules. It has three modes: **Create**, **Review** and **Gridlines**. The rules belong to the domain skills. Accessibility belongs to `better-accessibility`, structure to `better-layout`, copy to `better-writing`, type to `better-typography`, color to `better-colors`, visual polish and motion to `better-ui`. If `clean-copy` is installed, it decides which copy must exist before `better-writing` phrases it. If `gridlines` is installed, it owns the horizontal edges and the vertical centre of rows inside `better-layout`: it measures them with guides instead of by eye. Read each skill at `../<skill>/SKILL.md` relative to this skill's base directory, and read its reference files only when a decision needs them.
+This skill routes interface work to the `better-*` skills and applies their rules. It has three modes: **Create**, **Review** and **Gridlines**. The rules belong to the domain skills. Accessibility belongs to `better-accessibility`, structure to `better-layout`, copy to `better-writing`, type to `better-typography`, color to `better-colors`, visual polish and motion to `better-ui`. If `clean-copy` is installed, it decides which copy must exist before `better-writing` phrases it. If `spacing-rhythm` is installed, it sets the spacing and type steps before the layout starts. If `anti-slop` is installed, it decides structure, emphasis and repetition: the screen's one job, what gets a box, what gets marked, and where each fact appears. If `gridlines` is installed, it owns the horizontal edges and the vertical centre of rows inside `better-layout`: it measures them with guides instead of by eye. Read each skill at `../<skill>/SKILL.md` relative to this skill's base directory, and read its reference files only when a decision needs them.
 
 ## Pick the mode
 
@@ -31,13 +31,15 @@ Name the piece and the medium. The medium is what the user asks for or what the 
 
 Find the existing components, design tokens, spacing and type scale, and the project's docs about its interface (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, design-system docs, design-tool libraries). Reuse before you add.
 
+When the project has no spacing or type scale and `spacing-rhythm` is installed, use it to write the tokens down now, before step 3. Use nothing outside them.
+
 If the project says someone else owns design decisions, say that your result is a proposal for them, then continue.
 
 ### 3. Apply the domains in order
 
 Load only the domains the piece touches, and scale the depth to its size. A small dialog needs a few rules from each skill, not every reference file.
 
-1. `better-layout`: grouping, reading order, one primary action, room for growth and translation. Put every container on the project's recorded edge lines (text line, box line, trailing line); when the piece renders and `gridlines` is installed, draw its guides and fix every miss before you hand it over.
+1. `better-layout`: grouping, reading order, one primary action, room for growth and translation. If `anti-slop` is installed, read it first: name the screen's one job from the brief, and rank before you box. Put every container on the project's recorded edge lines (text line, box line, trailing line); when the piece renders and `gridlines` is installed, draw its guides and fix every miss before you hand it over.
 2. `better-writing`: labels, buttons, errors, empty states, in the product's existing voice. Before you write a caption, hint or helper text, use `clean-copy` if it is installed to decide whether it must exist.
 3. `better-typography`: roles from the existing type scale, wrapping, numbers, truncation.
 4. `better-colors`: existing semantic tokens in their roles, contrast pairs.
@@ -50,7 +52,7 @@ Design the empty, loading, error, disabled and narrow-width states where they ex
 
 ### 5. Check and hand over
 
-Run a `quick` Review on what you made and fix every escalation trigger before you hand it over. Then report briefly: what you made, the few decisions that follow a named rule, and the open questions. Give the full review table only when asked.
+Run a `quick` Review on what you made and fix every escalation trigger before you hand it over. When the piece renders, also run the self-review checklists of `anti-slop` and `spacing-rhythm` if they are installed, and fix every "yes". Then report briefly: what you made, the few decisions that follow a named rule, and the open questions. Give the full review table only when asked.
 
 ## Review
 
@@ -98,6 +100,10 @@ Load every owning skill below and complete each domain review before consolidati
 6. `better-ui`
 
 For copy, also load `clean-copy` if it is installed. Report the strings it cuts under `better-writing`, with the **After** as the deletion.
+
+For structure and the generated look, also load `anti-slop` if it is installed. Report its hits under `better-layout` (structure, repetition, emphasis) or `better-ui` (surfaces, icons, palette).
+
+For spacing and type steps, also load `spacing-rhythm` if it is installed. Report values off the scale under `better-layout`, and type pairs under `better-typography`. One off-scale token is one finding.
 
 For alignment, also load `gridlines` if it is installed and the interface renders. Draw its guides on the pages and overlays in scope, and report every confirmed miss of 2px or more under `better-layout`, with the container's line as the **After** and the probe's measurement as the evidence. One container padding is one finding, with its rows as the locations.
 
