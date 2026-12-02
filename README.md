@@ -14,7 +14,7 @@ npx skills add Onnokh/skills --skill <skill-name>
 
 ## Reference
 
-- **[design](skills/design)** — Design new screens, flows and components, or review existing ones, with the `better-*` skills from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) for accessibility, layout, writing, typography, color and UI polish, and align edges with [gridlines](https://github.com/pritamux/gridlines).
+- **[design](skills/design)** — Design new screens, flows and components, or review existing ones, with the `better-*` skills from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) for accessibility, layout, writing, typography, color and UI polish, set spacing with `spacing-rhythm`, avoid the generated look with `anti-slop`, and align edges with [gridlines](https://github.com/pritamux/gridlines).
 - **[animation](skills/animation)** — A router for [Emil Kowalski's animation skills](https://github.com/emilkowalski/skills): build, review, audit, choreograph, gestures, performance and more, on top of his design engineering philosophy.
 - **[effect-patterns](skills/effect-patterns)** — Effect-TS conventions for services, layers, schemas, errors, config, retries, caching, streams and HTTP clients.
 - **[plan-implementation](skills/plan-implementation)** — Gather the current state from the issue tracker and local repositories, then give an ordered plan and wait for go before any work starts.
@@ -40,12 +40,12 @@ npx skills add emilkowalski/skills -g -y \
   -s review-animations -s improve-animations \
   -s find-animation-opportunities -s remove-animations \
   -s animation-vocabulary && \
-npx skills add Onnokh/skills -g -y -s design -s animation -s clean-copy
+npx skills add Onnokh/skills -g -y -s design -s animation -s clean-copy -s anti-slop -s spacing-rhythm
 ```
 
 | Router | Based on | Loads |
 | --- | --- | --- |
-| `design` | `better-interface` from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | the six `better-*` skills, `clean-copy` and `gridlines` from [pritamux/gridlines](https://github.com/pritamux/gridlines) |
+| `design` | `better-interface` from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | the six `better-*` skills, `clean-copy`, `anti-slop`, `spacing-rhythm` and `gridlines` from [pritamux/gridlines](https://github.com/pritamux/gridlines) |
 | `animation` | `emil-design-eng` from [emilkowalski/skills](https://github.com/emilkowalski/skills) | the nine animation skills; Emil's full philosophy is in `PHILOSOPHY.md` |
 
 Both are MIT-licensed; each folder keeps the original `LICENSE`.

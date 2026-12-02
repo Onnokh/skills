@@ -1,6 +1,6 @@
 ---
 name: spacing-rhythm
-description: "A 4px spacing scale, type sizes paired with line heights on 4, and how to turn reference screens into spacing and type tokens before the layout. Use when setting spacing, padding, gaps, type sizes, line heights or corner radii for a UI, or when a layout looks uneven or off-grid."
+description: "Sets a 4px spacing scale and type sizes with line heights on 4, written down as tokens before the layout. Use whenever you build or style UI: writing CSS, Tailwind or component styles, choosing padding, gaps, font sizes, line heights or radii, or when spacing or padding looks uneven or off-grid."
 ---
 
 > The part about rhythm lines and `get_screen` applies when Conjure's MCP server is connected. The rules and the checklist apply to every UI.
