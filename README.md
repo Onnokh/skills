@@ -21,7 +21,9 @@ npx skills add Onnokh/skills --skill <skill-name>
 - **[rankstas-paradise](skills/rankstas-paradise)** — Query and update SEO plans, keyword demand and Search Console results for Sleevy, Missingmounts, Printfeest and Shadertown via the Ranksta's Paradise MCP.
 - **[browse](skills/browse)** — Do browser work (open, read, click, fill in pages) in your own logged-in browser with [browse](https://github.com/anomalyco/browse).
 - **[computer](skills/computer)** — Control native desktop apps on macOS or Windows through their accessibility tree with the `agent-desktop` MCP or CLI.
-- **[clean-copy](skills/clean-copy)** — Remove interface copy that must not be there: captions that repeat a label, hints about problems the user does not have, and warnings left from bugs that are fixed.
+- **[anti-slop](skills/anti-slop)** — Sixteen rules and a screenshot checklist that keep an AI-made screen from looking generated: one dominant block, not every section a card, one primary action, no invented numbers. From [Conjure](https://conjure.design/skills).
+- **[spacing-rhythm](skills/spacing-rhythm)** — A 4px spacing scale and type sizes with line heights on 4, written down as tokens before the layout. From [Conjure](https://conjure.design/skills).
+- **[clean-copy](skills/clean-copy)** — Remove interface copy that must not be there: captions that repeat a label, hints about problems the user does not have, and warnings left from bugs that are fixed. From [Conjure](https://conjure.design/skills).
 
 ## Design and animation
 
@@ -47,3 +49,18 @@ npx skills add Onnokh/skills -g -y -s design -s animation -s clean-copy
 | `animation` | `emil-design-eng` from [emilkowalski/skills](https://github.com/emilkowalski/skills) | the nine animation skills; Emil's full philosophy is in `PHILOSOPHY.md` |
 
 Both are MIT-licensed; each folder keeps the original `LICENSE`.
+
+## Conjure design skills
+
+`anti-slop`, `spacing-rhythm` and `clean-copy` are the three design guides that the
+[Conjure](https://conjure.design/skills) MCP server gives an AI tool with its first
+search. To install only these three:
+
+```sh
+npx skills add Onnokh/skills -s anti-slop -s spacing-rhythm -s clean-copy
+```
+
+The skills say what to avoid and which steps to use. Conjure adds real screens to
+build from, with their measured spacing, type sizes and colours:
+`npx add-mcp https://api.conjure.design/mcp -n conjure`.
+
