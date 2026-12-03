@@ -25,7 +25,7 @@ window.__rhythm = function (opts = {}) {
   const bodyLH = parseFloat(getComputedStyle(document.body).lineHeight);
   const unit = +opts.unit || parseFloat(root.getPropertyValue("--rhythm")) || (Number.isFinite(bodyLH) ? bodyLH : grid * 4);
   const draw = opts.draw !== false;
-  const layers = Object.assign({ rhythm: true, grid: false, baselines: true, bands: true, misses: true }, opts.layers || {});
+  const layers = Object.assign({ rhythm: true, grid: true, baselines: true, bands: true, misses: true }, opts.layers || {});
 
   document.querySelectorAll("[data-rhythm]").forEach((n) => n.remove());
 
@@ -143,7 +143,8 @@ window.__rhythm = function (opts = {}) {
       const er = [...tr.getClientRects()].filter((q) => q.width > 0);
       const left = er.length ? Math.min(...er.map((q) => q.left)) : el.getBoundingClientRect().left;
       const right = er.length ? Math.max(...er.map((q) => q.right)) : el.getBoundingClientRect().right;
-      const lines = lh ? Math.max(1, Math.round(el.getBoundingClientRect().height / lh)) : 1;
+      const inner = el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
+      const lines = lh ? Math.max(1, Math.round(inner / lh)) : 1;
       const placed = !!(inControl(el, c) || inBar(el, c));
       const onBase = placed || off(base) <= TOL;
       for (let i = 0; i < lines; i++) baselines.push({ y: base + i * (lh || 0), left, width: right - left, on: off(base) <= TOL, placed, level: level(base) });
@@ -240,16 +241,14 @@ window.__rhythm = function (opts = {}) {
       document.body.appendChild(d);
       return d;
     };
-    // The rhythm the way Gridlover shows it: every second row a band, a
-    // line on each row. The spacing grid is a separate, fainter layer.
+    // The rhythm the way Gridlover shows it: a clear line on every rhythm
+    // row. The spacing grid underneath is barely visible, so the rhythm
+    // reads first.
     const lines = [];
     if (layers.rhythm)
-      lines.push(
-        `repeating-linear-gradient(to bottom, rgba(90,170,255,.35) 0 1px, transparent 1px ${unit}px)`,
-        `repeating-linear-gradient(to bottom, rgba(90,170,255,.10) 0 ${unit}px, transparent ${unit}px ${unit * 2}px)`,
-      );
-    if (layers.grid)
-      lines.push(`repeating-linear-gradient(to bottom, rgba(255,255,255,.10) 0 1px, transparent 1px ${grid}px)`);
+      lines.push(`repeating-linear-gradient(to bottom, rgba(90,170,255,.75) 0 1px, transparent 1px ${unit}px)`);
+    if (layers.grid && grid !== unit)
+      lines.push(`repeating-linear-gradient(to bottom, rgba(255,255,255,.05) 0 1px, transparent 1px ${grid}px)`);
     if (lines.length)
       add({
         left: `${cr.left}px`,
