@@ -25,7 +25,7 @@ window.__rhythm = function (opts = {}) {
   const bodyLH = parseFloat(getComputedStyle(document.body).lineHeight);
   const unit = +opts.unit || parseFloat(root.getPropertyValue("--rhythm")) || (Number.isFinite(bodyLH) ? bodyLH : grid * 4);
   const draw = opts.draw !== false;
-  const layers = Object.assign({ rhythm: true, grid: false, bands: true, misses: true }, opts.layers || {});
+  const layers = Object.assign({ rhythm: true, grid: false, baselines: true, bands: true, misses: true }, opts.layers || {});
 
   document.querySelectorAll("[data-rhythm]").forEach((n) => n.remove());
 
@@ -73,15 +73,27 @@ window.__rhythm = function (opts = {}) {
     return null;
   };
   // Text centred in a fixed bar (a top bar, a toolbar, a dock header) is
-  // placed by the bar, not by the lines: 20px text in a 64px bar sits at 22.
+  // placed by the bar and shares its centre line with the bar's controls,
+  // not by the lines. Only the text's own box or its parent can be the bar:
+  // a list row with a title and a meta line is not one. 20px text in a 64px bar sits at 22.
   // Check the bar's height instead.
   const inBar = (el, c) => {
-    for (let a = el, i = 0; a && a !== c && i < 3; a = a.parentElement, i++) {
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 0;
+    for (let a = el, i = 0; a && a !== c && i < 2; a = a.parentElement, i++) {
       const cs = getComputedStyle(a);
       const r = a.getBoundingClientRect();
-      if (/flex|grid/.test(cs.display) && cs.alignItems === "center" && r.height <= 64 && cs.flexDirection !== "column") return a;
+      if (/flex|grid/.test(cs.display) && cs.alignItems === "center" && r.height <= 64 && r.height > lh + TOL && cs.flexDirection !== "column") return a;
     }
     return null;
+  };
+
+  // A block's rect where the layout put it: without a baseline shift
+  // (position: relative; top: …), which moves the ink, not the space.
+  const layoutRect = (el) => {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const dy = cs.position === "relative" ? parseFloat(cs.top) || -parseFloat(cs.bottom) || 0 : 0;
+    return { top: r.top - dy, bottom: r.bottom - dy, height: r.height };
   };
 
   const out = [];
@@ -92,6 +104,7 @@ window.__rhythm = function (opts = {}) {
     const pairs = {};
     const spaces = {};
     const bands = [];
+    const baselines = [];
     const miss = (kind, el, px, note) => misses.push({ kind, level: level(px), y: Math.round(el.getBoundingClientRect().top - origin), px: r1(px), off: r1(off(px)), item: label(el), note, el });
 
     // 1. Type: every element that holds its own text.
@@ -107,6 +120,34 @@ window.__rhythm = function (opts = {}) {
       pairs[key] = (pairs[key] || 0) + 1;
       if (lh === null) miss("line-height", el, 0, "normal: set a line height on the grid");
       else if (off(lh) > 0.01) miss("line-height", el, lh, `${r1(fs)}/${r1(lh)}`);
+
+      // Text blocks are checked by their baseline: that is what the eye
+      // reads, not the line box. A 12/16 and a 14/24 line box can both start
+      // on the rhythm while their baselines land 4px apart. Text in a control
+      // or a bar is drawn (faint) but checked through the box height below.
+      // A zero-size inline-block's top edge is the baseline of its line; the
+      // next lines follow at the line height.
+      const mark = document.createElement("rhythm-mark");
+      mark.dataset.rhythm = "";
+      mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline;overflow:hidden";
+      // Wrap the text first, in an element no page selector matches: in a
+      // flex or grid box a bare mark would be an item of its own.
+      const wrap = document.createElement("rhythm-text");
+      own[0].before(wrap);
+      wrap.append(mark, own[0]);
+      const base = mark.getBoundingClientRect().top - origin;
+      wrap.before(own[0]);
+      wrap.remove();
+      const tr = document.createRange();
+      tr.selectNodeContents(el);
+      const er = [...tr.getClientRects()].filter((q) => q.width > 0);
+      const left = er.length ? Math.min(...er.map((q) => q.left)) : el.getBoundingClientRect().left;
+      const right = er.length ? Math.max(...er.map((q) => q.right)) : el.getBoundingClientRect().right;
+      const lines = lh ? Math.max(1, Math.round(el.getBoundingClientRect().height / lh)) : 1;
+      const placed = !!(inControl(el, c) || inBar(el, c));
+      const onBase = placed || off(base) <= TOL;
+      for (let i = 0; i < lines; i++) baselines.push({ y: base + i * (lh || 0), left, width: right - left, on: off(base) <= TOL, placed, level: level(base) });
+      if (!onBase) miss("baseline", el, base, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} baseline ${r1(base)}`);
 
       const control = inControl(el, c);
       if (control) {
@@ -126,30 +167,6 @@ window.__rhythm = function (opts = {}) {
         }
         continue;
       }
-      // Inline runs share their parent's line boxes; measure block text only.
-      if (cs.display.startsWith("inline") && cs.display !== "inline-block" && cs.display !== "inline-flex" && cs.display !== "inline-grid") continue;
-      if (lh === null) continue;
-      // The first line box starts at the content edge of a block. Glyph
-      // rects only give the font's ascent and descent, so they are a fallback.
-      let lineTop;
-      if (cs.display !== "inline") {
-        const r = el.getBoundingClientRect();
-        lineTop = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop) - origin;
-        // A flex or grid box that centres its text: use the text's own line.
-        if (/flex|grid/.test(cs.display) && cs.alignItems === "center") {
-          const range = document.createRange();
-          range.selectNodeContents(own[0]);
-          const first = [...range.getClientRects()].find((q) => q.height > 0);
-          if (first) lineTop = first.top - (lh - first.height) / 2 - origin;
-        }
-      } else {
-        const range = document.createRange();
-        range.selectNodeContents(own[0]);
-        const first = [...range.getClientRects()].find((q) => q.height > 0);
-        if (!first) continue;
-        lineTop = first.top - (lh - first.height) / 2 - origin;
-      }
-      if (off(lineTop) > TOL) miss("text-line", el, lineTop, "first line box starts off the rhythm");
     }
 
     // 2. Spaces: the vertical gaps between stacked blocks, and the padding
@@ -169,7 +186,7 @@ window.__rhythm = function (opts = {}) {
       if (pr.width < 120 || pr.height < 8) continue;
       const kids = [...p.children].filter((k) => !ours(k) && shown(k) && getComputedStyle(k).position !== "absolute" && getComputedStyle(k).position !== "fixed" && k.getBoundingClientRect().height > 0);
       if (kids.length < 1) continue;
-      const rects = kids.map((k) => k.getBoundingClientRect());
+      const rects = kids.map(layoutRect);
       // Only a vertical stack: each block starts at or below the previous one's end.
       const stacked = rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 0.5);
       if (!stacked) continue;
@@ -226,11 +243,6 @@ window.__rhythm = function (opts = {}) {
     // The rhythm the way Gridlover shows it: every second row a band, a
     // line on each row. The spacing grid is a separate, fainter layer.
     const lines = [];
-    // A stronger line every body line height, when that is a multiple of the
-    // rhythm (24 on an 8 rhythm): where the text lines land.
-    const body = Number.isFinite(bodyLH) && bodyLH > unit && off(bodyLH) <= 0.01 ? bodyLH : 0;
-    if (layers.rhythm && body)
-      lines.push(`repeating-linear-gradient(to bottom, rgba(120,190,255,.9) 0 1px, transparent 1px ${body}px)`);
     if (layers.rhythm)
       lines.push(
         `repeating-linear-gradient(to bottom, rgba(90,170,255,.35) 0 1px, transparent 1px ${unit}px)`,
@@ -246,6 +258,15 @@ window.__rhythm = function (opts = {}) {
         height: `${cr.height}px`,
         backgroundImage: lines.join(","),
       });
+    if (layers.baselines)
+      for (const b of baselines)
+        add({
+          left: `${b.left}px`,
+          top: `${origin + b.y - 1}px`,
+          width: `${b.width}px`,
+          height: "1px",
+          background: b.placed ? "rgba(255,255,255,.35)" : b.on ? "rgba(80,230,150,.95)" : b.level === "grid" ? "rgba(255,80,80,.95)" : "rgba(255,190,60,.95)",
+        });
     if (layers.bands)
       for (const b of bands) {
         const d = add({
@@ -301,7 +322,7 @@ window.__rhythm = function (opts = {}) {
       `<b style="font-weight:600">Vertical rhythm</b>` +
       row("Grid", "grid", 2, 16, state.grid) +
       row("Rhythm", "unit", 4, 48, state.unit) +
-      `<div style="display:flex;gap:12px">${tog("rhythm")}${tog("grid")}${tog("bands")}${tog("misses")}</div>` +
+      `<div style="display:flex;gap:12px">${tog("rhythm")}${tog("grid")}${tog("baselines")}${tog("bands")}${tog("misses")}</div>` +
       `<div style="color:${nGrid ? "#ff9a9a" : "#9fe0b0"}">${nGrid} off the grid</div>` +
       `<div style="color:${nRhythm ? "#ffd27a" : "#9fe0b0"}">${nRhythm} off the rhythm</div>` +
       `<div style="opacity:.75">Type: ${pairs.join(", ")}</div>` +
