@@ -123,6 +123,8 @@ window.__rhythm = function (opts = {}) {
   };
 
   const out = [];
+  // Type sizes of text blocks (not controls), for the scale check.
+  const sizes = new Map();
   for (const c of containers) {
     const cr = c.getBoundingClientRect();
     const origin = cr.top;
@@ -182,6 +184,7 @@ window.__rhythm = function (opts = {}) {
       const inner = el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
       const lines = lh ? Math.max(1, Math.round(inner / lh)) : 1;
       const placed = !!(inControl(el, c) || inBar(el, c) || floating(el, c));
+      if (!inControl(el, c) && !floating(el, c) && !sizes.has(r1(fs))) sizes.set(r1(fs), el);
       if (textMode === "row") {
         if (!placed && dist(lineTop, half) > TOL) miss("text-row", el, lineTop, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} line starts mid-row`);
       } else {
@@ -344,6 +347,40 @@ window.__rhythm = function (opts = {}) {
       }
   }
 
+  // Type scale (Gridlover, Tim Brown's "More meaningful typography"): every
+  // size is the body size times one ratio, rounded. Find the ratio that
+  // fits the sizes in use best and report the sizes off it.
+  const body = parseFloat(getComputedStyle(document.body).fontSize);
+  const RATIOS = { "minor second": 1.067, "major second": 1.125, "minor third": 1.2, "major third": 1.25, "perfect fourth": 1.333, "augmented fourth": 1.414, "perfect fifth": 1.5, "golden": 1.618 };
+  const fit = (ratio) =>
+    [...sizes.keys()].sort((a, b) => a - b).map((size) => {
+      const step = Math.round(Math.log(size / body) / Math.log(ratio));
+      const expected = body * ratio ** step;
+      return { size, step, expected: r1(expected), off: r1(Math.abs(size - expected)) };
+    });
+  const forced = opts.scale && (RATIOS[opts.scale] || +opts.scale);
+  // A scale fits when no two sizes share a step, no size skips more than
+  // one step (a small ratio has a step near any size), and every size is
+  // within 0.6px of its step. Prefer the largest ratio that fits; else the
+  // one with the fewest sizes off it.
+  const tried = Object.entries(forced ? { chosen: forced } : RATIOS).map(([name, ratio]) => {
+    const steps = fit(ratio);
+    const gapsOk = steps.every((x, i) => i === 0 || (x.step > steps[i - 1].step && x.step - steps[i - 1].step <= 2));
+    const offCount = steps.filter((x) => x.off > 0.6).length;
+    const worst = Math.max(0, ...steps.map((x) => x.off));
+    return { name, ratio, steps, gapsOk, offCount, worst };
+  });
+  const fitting = tried.filter((t) => t.gapsOk && t.offCount === 0).sort((a, b) => b.ratio - a.ratio);
+  const best = fitting[0] || tried.sort((a, b) => b.gapsOk - a.gapsOk || a.offCount - b.offCount || a.worst - b.worst)[0];
+  const scale = best && { body, name: best.name, ratio: best.ratio, steps: best.steps, off: best.steps.filter((x) => x.off > 0.6) };
+  for (const o of out) {
+    o.scale = scale;
+    for (const x of scale?.off || []) {
+      const el = sizes.get(x.size);
+      if (el && o.container && el.isConnected) o.misses.push({ kind: "scale", level: "rhythm", y: 0, px: x.size, off: x.off, item: label(el), note: `${x.size}px is off the ${scale.name} scale (${x.expected}px)` });
+    }
+    break;
+  }
   if (opts.panel) panel({ grid, unit, layers, containers: opts.containers }, out);
   return out;
 

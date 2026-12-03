@@ -41,6 +41,7 @@ It draws a clear line on every row, the 4px grid barely visible underneath, the 
 - control heights keep to an 8px step (they sit inside a bar or row);
 - the spaces between stacked blocks are whole rows, padding bands whole or half rows;
 - wide blocks start and end on a row.
+- the type sizes are one scale: the body size times one ratio (minor third 1.2, major third 1.25, perfect fourth 1.333 …), rounded. It finds the largest ratio that fits (no size more than one step from the next, each within 0.6px of its step) and reports the sizes off it (`# Type scale`). `scale: "minor third"` or `scale: 1.2` forces one.
 
 A miss off the grid is `MISS` (an error); on the grid but off the rhythm is `OFF`. For a dense UI on a small unit (8) with baselines on the lines, pass `text: "baseline"`.
 
@@ -133,6 +134,7 @@ Why: Linear's redraw has one line through the icons, one through the labels, and
 The model is Gridlover's and Richard Rutter's ("Compose to a vertical rhythm", 24 ways; Tim Brown's "More meaningful typography" for the scale): the body line height is the rhythm, and everything vertical is a whole number of rows.
 
 - **The rhythm is the body line height, on the grid.** 14/24 body: a 24px rhythm. The 4px grid stays for gaps inside one line: icon to label, tag padding.
+- **The sizes are one scale.** Every size is the body size times one ratio (Tim Brown's "More meaningful typography"; Gridlover's scale factor): from a 14px body on a minor third, 12, 14, 17, 20, (24), 29, 35. A scale may skip a step (here 24) but not more. Font sizes are free of the 4px grid; line heights are not.
 - **Every line height is whole rows.** On 24: 12/24, 14/24, 16/24, 20/24; larger type takes two rows: 28/48, 36/48. Each line of text then fills one row.
 - **Every space between blocks is whole rows.** On 24: 24, 48, 72. A 16px margin under a heading breaks every line after it.
 - **Padding may be a half row.** Inside a component, padding can be half the rhythm (Rutter's half-line): a list row with a title and a meta line is 12 + 24 + 24 + 12 = 72. Its edges stay on whole rows, its text sits on half rows, the same in every row. Without padding the text touches the dividers. `half: false` makes the check strict.
