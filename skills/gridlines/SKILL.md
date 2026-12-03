@@ -33,9 +33,16 @@ Measure at 1440px and at 390px. Open every overlay the page owns: menus, selects
 
 The probe measures ink, not boxes: a text run's glyph bounds, an icon's drawn shape (not its viewBox), and for a boxed control (fill, full border or shadow) the box itself. It draws, per container: the **lead line** (first ink in text rows) and the **label line** (first text after a leading icon) in solid red, the **box line** in faint red, the **icon-column centre** in fainter red, the **trailing line** in blue, and the **trailing centre** in amber.
 
-Then draw the rhythm with `rhythm.js` (same folder): `RHYTHM=<unit> node audit.mjs …` also saves `<slug>-rhythm.png/.json`, or paste it live and call `window.__rhythm({ grid: 4, unit: 8, panel: true })`. `RHYTHM=1` takes the body line height as the unit; `GRID` sets the spacing grid under it (default 4). The `panel` option adds Gridlover-style sliders for the grid and the rhythm and measures again on every change.
+The audit also draws the vertical rhythm with `rhythm.js` (same folder) and saves `<slug>-rhythm.png/.json`. The rhythm is the page's own body line height, found on the page: 16, 20, 24 … on the 4px grid, as in Gridlover and Richard Rutter's "Compose to a vertical rhythm" (24 ways). `RHYTHM=<px>` sets another rhythm, `RHYTHM=0` skips the pass, `GRID` sets the grid under it (default 4). Live: paste it and call `window.__rhythm({ panel: true })`; the panel has sliders for the grid and the rhythm (in 4px steps).
 
-It draws the rhythm as Gridlover does (a clear line on every rhythm row, with the 4px grid barely visible underneath; turn layers off with `layers: { grid: false }`), the vertical spaces between blocks as bands with their size (blue on the rhythm, amber on the grid only, red off the grid), and dashed outlines on every miss. It checks, per container: each text element's line height and its **baseline** (drawn green when on a rhythm line, amber or red when off; text in a control or a centred bar is drawn faint and checked through the box height instead), control and bar heights, the spaces between stacked children and padding bands, and the top and height of wide blocks. A miss off the grid is `MISS` (an error); on the grid but off the rhythm is `OFF` (out of rhythm).
+It draws a clear line on every row, the 4px grid barely visible underneath, the spaces between blocks as bands with their size (blue on the rhythm, amber on the grid only, red off the grid), and dashed outlines on misses. It checks, per container:
+- every line height is a whole number of rows (text in a control only keeps to the grid);
+- every line of text starts on a row (text centred in a bar or a control is placed by its box, so the bar's height is checked instead);
+- control heights keep to an 8px step (they sit inside a bar or row);
+- the spaces between stacked blocks and the padding bands are whole rows;
+- wide blocks start and end on a row.
+
+A miss off the grid is `MISS` (an error); on the grid but off the rhythm is `OFF`. For a dense UI on a small unit (8) with baselines on the lines, pass `text: "baseline"`.
 
 ### 2. Read
 
@@ -56,7 +63,7 @@ Does the project policy name this container's lines?
     └── No → take the line most rows already sit on. Move the minority.
 ```
 
-Decide the rhythm unit the same way: the policy's value, else the unit most line heights already share. A UI usually takes 8px on a 4px grid (line heights 16, 24, 32, 40); long-form text can take its body line height (Gridlover's default). Do not report a page as "on rhythm" from a pass at the grid step: at 4px nearly everything passes.
+The rhythm is the body line height (the policy can name another). Decide it before the type: body 14/24 gives a 24px rhythm, 13/20 a 20px one. Do not report a page as "on rhythm" from a pass at the grid step: at 4px nearly everything passes.
 
 Then classify every row as edge-positioned or centred. A row is never in between: an item that sits 3px off-centre and 5px off the edge belongs to neither and reads as a mistake.
 
@@ -118,14 +125,16 @@ Why: Linear's redraw has one line through the icons, one through the labels, and
 
 ### Vertical rhythm
 
-- **One unit, on the grid.** Pick the rhythm (8px for most UIs) and keep the grid (4px) for gaps inside one line only: icon to label, tag padding.
-- **Line heights are multiples of the unit.** With 8: 12/16, 14/24, 16/24, 20/32, 28/32, 36/40. A body of 14/20 next to rows of 24 and headings of 32 breaks the rhythm on every text block.
-- **Spaces are multiples of the unit.** Padding, margins and gaps between blocks: 8, 16, 24, 32, 48, 64. A 12px padding fits the grid but puts the first text line off the rhythm.
-- **Heights add up.** A row is padding + its lines + padding (8 + 24 + 16 + 8 = 56); a control, tag or key hint is 24, 32, 40 or 48. Do the sum before you pick a padding.
-- **Hairlines take no height.** A 1px border pushes everything below it 1px off; draw dividers as an inset `box-shadow`. Two borders in one card are a 2px miss.
-- **Baselines, not line boxes.** The eye reads the baseline. Line boxes on the rhythm are not enough: the baseline sits at a different depth in each style (Inter: 12/16 at 12px, 14/24 at 17, 16/24 at 18, 28/32 at 26), so a meta line and a title line in the same rhythm still miss each other by 4px. Give each type style a baseline shift token (`--baseline-meta: 4px`) applied with `position: relative; top: …`: it moves the ink, not the layout, so spaces and heights stay on the rhythm.
-- **Small text in a tall line box.** An inline label in a block with the body line height sits in a 24px line box, not its own 16px. Make its parent flex so the label's own line height counts.
-- **A heading's line box matches its action.** A section heading with a 32px button beside it takes a 32px line height, so both share the row.
+The model is Gridlover's and Richard Rutter's ("Compose to a vertical rhythm", 24 ways; Tim Brown's "More meaningful typography" for the scale): the body line height is the rhythm, and everything vertical is a whole number of rows.
+
+- **The rhythm is the body line height, on the grid.** 14/24 body: a 24px rhythm. The 4px grid stays for gaps inside one line: icon to label, tag padding.
+- **Every line height is whole rows.** On 24: 12/24, 14/24, 16/24, 20/24; larger type takes two rows: 28/48, 36/48. Each line of text then fills one row.
+- **Every space between blocks is whole rows.** On 24: 24, 48, 72. A 16px margin under a heading breaks every line after it.
+- **Heights add up.** A list row with a title and a meta line is 24 + 24 = 48, no padding. A bar (top bar, toolbar, card footer) is 48 or 72, with its controls centred in it.
+- **Controls sit inside rows.** A button, field or tag keeps an 8px step (24, 32, 40) and is centred in its bar or row; the bar takes the rhythm, not the control.
+- **Hairlines take no height.** A 1px border pushes everything below it 1px off; draw dividers as an inset `box-shadow`.
+- **Small text in a tall line box.** An inline label in a block with the body line height sits in its parent's line box. Make the parent flex, or give the label the row's line height.
+- **Dense UIs on 8.** When a 24px rhythm is too loose, use an 8px rhythm with `text: "baseline"`: every baseline on a line, with a baseline shift per type style (`position: relative; top`).
 
 Why: a rhythm is what lets the eye go down a page without hunting. Gridlover shows it as lines and bands: when every band is the same colour, the page reads as one system.
 
@@ -148,7 +157,7 @@ Why: two shape families in one bar read as two systems, and the eye compares the
 - **Per-item nudges.** `ml-px` on one label is a fix that the next row added to that container will not inherit.
 - **Measuring boxes instead of ink.** A button's box at 8px with its label at 16px is correct, not a miss.
 - **Auditing empty states only** and reporting the page as aligned.
-- **Checking line boxes instead of baselines.** Every box can be on the rhythm while the text in it is not. Zoom in on the capture: the green baselines must sit on the lines.
+- **Margins that are not whole rows.** 8, 12 and 16 fit the grid and break the rhythm: every line after them starts mid-row.
 - **Checking rhythm at the grid step.** A 4px pass hides a 14/20 body in a page of 8px blocks. Check at the rhythm unit.
 - **Borders on stacked blocks.** Each 1px border moves the next block off the rhythm.
 - **Centring the top bar on the bar** when the window controls sit higher or lower than the bar's middle.
@@ -162,7 +171,7 @@ Why: two shape families in one bar read as two systems, and the eye compares the
 - [ ] Sidebar: icon column, text line, headers on the icon edge, children indented one column
 - [ ] Bars: one centre line, aligned to the window controls in desktop apps
 - [ ] Fixes made in container padding or shared inset variables, not on single items
-- [ ] Rhythm unit named (policy, or the unit most line heights share), drawn with `rhythm.js` at that unit
+- [ ] Rhythm named (the body line height unless the policy says otherwise), drawn with `rhythm.js`
 - [ ] Line heights, spaces, control and row heights on the rhythm; hairlines as inset shadows
 - [ ] Re-drawn: every item within 1px of its line, 0 `MISS` and 0 `OFF` at the rhythm unit
 - [ ] New lines recorded in the policy; report lists what was not covered

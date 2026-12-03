@@ -13,9 +13,10 @@
 //   CONTAINERS     CSS selectors to measure instead of the defaults
 //   TAG            suffix for the output file names
 //   HEIGHT         viewport height (default: the page's full height, max 6000)
-//   RHYTHM         the rhythm in px (for example 8 or 20): also run rhythm.js
-//                  and save <slug>-rhythm.png/.json with the lines, the
-//                  spaces and the misses. RHYTHM=1 uses the body line height.
+//   RHYTHM         the rhythm pass (rhythm.js) runs by default with the page's
+//                  body line height as the rhythm and saves
+//                  <slug>-rhythm.png/.json. RHYTHM=<px> sets another rhythm,
+//                  RHYTHM=0 skips the pass.
 //   GRID           the spacing grid under the rhythm (default 4)
 //   RHYTHM_CONTAINERS  CSS selectors for the rhythm pass (default: main,
 //                  aside and open dialogs, menus and sheets)
@@ -67,7 +68,7 @@ writeFileSync(join(outDir, `${slug}.json`), JSON.stringify(result, null, 1));
 await page.screenshot({ path: join(outDir, `${slug}.png`) });
 
 let rhythm;
-if (process.env.RHYTHM) {
+if (process.env.RHYTHM !== "0") {
   await page.evaluate(() => document.querySelectorAll("[data-gridline]").forEach((n) => n.remove()));
   await page.addScriptTag({ content: readFileSync(join(here, "rhythm.js"), "utf8") });
   rhythm = await page.evaluate(
@@ -94,7 +95,7 @@ for (const c of result) {
 console.log(`\ncapture: ${join(outDir, `${slug}.png`)}`);
 
 if (rhythm) {
-  console.log(`\n# Vertical rhythm (grid ${rhythm[0]?.grid}px, rhythm ${rhythm[0]?.unit}px)`);
+  console.log(`\n# Vertical rhythm (grid ${rhythm[0]?.grid}px, rhythm ${rhythm[0]?.unit}px, text by ${rhythm[0]?.text})`);
   for (const c of rhythm) {
     console.log(`\n## ${c.container}  y${c.top} h${c.h}`);
     console.log(`   type   ${c.pairs.join("  ")}`);
