@@ -1,29 +1,46 @@
 // Injected into a page next to probe.js. Measures vertical rhythm the way
-// Gridlover shows it: faint lines on the spacing grid, strong lines on the
-// rhythm (the body line height), the vertical spaces between blocks as bands
-// with their size, and every line height, text line, space and box that
-// misses them.
+// Gridlover and Richard Rutter's "Compose to a vertical rhythm" set it up:
+// the rhythm is the body line height (16, 20, 24 … on a 4px grid), every
+// line height and every space between blocks is a whole number of rows, and
+// each line of text fills one row. It draws the rows as clear lines, the
+// 4px grid faint under them, the spaces between blocks as bands with their
+// size, and outlines every line height, text line, space and box that
+// misses.
 //
-//   window.__rhythm({ grid: 4, unit: 20, containers: 'main, aside', draw: true, panel: false })
+//   window.__rhythm({ containers: 'main, aside', draw: true, panel: false })
 //
 // grid       the spacing grid. Default: --grid on :root, else 4. Off the grid
 //            is an error (red).
-// unit       the rhythm: every line height, space and block edge is a
-//            multiple of it. Default: --rhythm on :root, else the body line
-//            height. On the grid but off the rhythm is a rhythm miss (amber).
+// unit       the rhythm. Default: --rhythm on :root, else the body line
+//            height, found on the page. On the grid but off the rhythm is a
+//            rhythm miss (amber).
+// text       "row" (default when the rhythm is the body line height): each
+//            line box starts on a row. "baseline": for a small unit (8) with
+//            every baseline on a line.
+// control    the step for control heights (buttons, fields, tags), which sit
+//            inside a bar or row. Default: the smaller of the rhythm and 8.
 // containers CSS selectors; each one is measured from its own top edge.
 // panel      true adds a small live panel (grid and rhythm sliders, layer
 //            toggles, the counts) that measures again on every change.
 //
-// Returns one entry per container: grid, unit, the type pairs in use, the
-// spaces in use, and the misses with their level ("grid" or "rhythm"). A
-// miss is 2px or more off (the same 1px allowance as probe.js).
+// Returns one entry per container: grid, unit, the text mode, the type
+// pairs in use, the spaces in use, and the misses with their level ("grid"
+// or "rhythm"). A miss is 2px or more off (the same 1px allowance as
+// probe.js).
 window.__rhythm = function (opts = {}) {
   const TOL = 1;
   const root = getComputedStyle(document.documentElement);
   const grid = +opts.grid || parseFloat(root.getPropertyValue("--grid")) || 4;
   const bodyLH = parseFloat(getComputedStyle(document.body).lineHeight);
   const unit = +opts.unit || parseFloat(root.getPropertyValue("--rhythm")) || (Number.isFinite(bodyLH) ? bodyLH : grid * 4);
+  // How text is checked. "row" (Gridlover, Rutter's 24 ways article): the
+  // rhythm is the body line height and every line box fills whole rows.
+  // "baseline": a small unit (8) with every baseline on a line. Default:
+  // "row" when the rhythm is the body line height or more.
+  const textMode = opts.text || (Number.isFinite(bodyLH) && unit >= bodyLH - TOL ? "row" : "baseline");
+  // Controls (buttons, fields, tags) sit inside a bar or a row and are
+  // placed by it; their own height only keeps to a sub-grid.
+  const ctlStep = +opts.control || Math.min(unit, 8);
   const draw = opts.draw !== false;
   const layers = Object.assign({ rhythm: true, grid: true, baselines: true, bands: true, misses: true }, opts.layers || {});
 
@@ -38,6 +55,11 @@ window.__rhythm = function (opts = {}) {
   });
   if (!containers.length) containers = [document.body];
 
+  // Out of flow (a count badge on an icon button): not part of the rhythm.
+  const floating = (el, c) => {
+    for (let a = el; a && a !== c; a = a.parentElement) if (/absolute|fixed/.test(getComputedStyle(a).position)) return a;
+    return null;
+  };
   const ours = (el) => el.closest("[data-rhythm], [data-rhythm-panel], [data-gridline]");
   const shown = (el) => {
     const cs = getComputedStyle(el);
@@ -119,7 +141,13 @@ window.__rhythm = function (opts = {}) {
       const key = `${r1(fs)}/${lh === null ? "normal" : r1(lh)}`;
       pairs[key] = (pairs[key] || 0) + 1;
       if (lh === null) miss("line-height", el, 0, "normal: set a line height on the grid");
-      else if (off(lh) > 0.01) miss("line-height", el, lh, `${r1(fs)}/${r1(lh)}`);
+      else if (inControl(el, c) || floating(el, c)) {
+        // Text in a control or a badge is placed by its box: its line
+        // height only keeps to the grid.
+        if (dist(lh, grid) > 0.01) miss("line-height", el, lh, `${r1(fs)}/${r1(lh)}`);
+      } else if (off(lh) > 0.01) miss("line-height", el, lh, `${r1(fs)}/${r1(lh)}`);
+      // An inline run (a bold word) shares its parent's line boxes.
+      if (cs.display === "inline") continue;
 
       // Text blocks are checked by their baseline: that is what the eye
       // reads, not the line box. A 12/16 and a 14/24 line box can both start
@@ -130,12 +158,16 @@ window.__rhythm = function (opts = {}) {
       const mark = document.createElement("rhythm-mark");
       mark.dataset.rhythm = "";
       mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline;overflow:hidden";
+      // A second mark aligned to the top of the line box gives the row.
+      const topMark = document.createElement("rhythm-mark");
+      topMark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:top;overflow:hidden";
       // Wrap the text first, in an element no page selector matches: in a
       // flex or grid box a bare mark would be an item of its own.
       const wrap = document.createElement("rhythm-text");
       own[0].before(wrap);
-      wrap.append(mark, own[0]);
+      wrap.append(mark, topMark, own[0]);
       const base = mark.getBoundingClientRect().top - origin;
+      const lineTop = topMark.getBoundingClientRect().top - origin;
       wrap.before(own[0]);
       wrap.remove();
       const tr = document.createRange();
@@ -145,17 +177,22 @@ window.__rhythm = function (opts = {}) {
       const right = er.length ? Math.max(...er.map((q) => q.right)) : el.getBoundingClientRect().right;
       const inner = el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
       const lines = lh ? Math.max(1, Math.round(inner / lh)) : 1;
-      const placed = !!(inControl(el, c) || inBar(el, c));
-      const onBase = placed || off(base) <= TOL;
-      for (let i = 0; i < lines; i++) baselines.push({ y: base + i * (lh || 0), left, width: right - left, on: off(base) <= TOL, placed, level: level(base) });
-      if (!onBase) miss("baseline", el, base, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} baseline ${r1(base)}`);
+      const placed = !!(inControl(el, c) || inBar(el, c) || floating(el, c));
+      if (textMode === "row") {
+        if (!placed && off(lineTop) > TOL) miss("text-row", el, lineTop, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} line starts mid-row`);
+      } else {
+        for (let i = 0; i < lines; i++) baselines.push({ y: base + i * (lh || 0), left, width: right - left, on: off(base) <= TOL, placed, level: level(base) });
+        if (!placed && off(base) > TOL) miss("baseline", el, base, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} baseline ${r1(base)}`);
+      }
+      if (floating(el, c)) continue;
 
       const control = inControl(el, c);
       if (control) {
         if (!seenControl.has(control)) {
           seenControl.add(control);
           const h = control.getBoundingClientRect().height;
-          if (off(h) > TOL) miss("control-height", control, h, "height off the rhythm");
+          if (dist(h, ctlStep) > TOL)
+            misses.push({ kind: "control-height", level: level(h), y: Math.round(control.getBoundingClientRect().top - origin), px: r1(h), off: r1(dist(h, ctlStep)), item: label(control), note: `height off the ${ctlStep}px control step`, el: control });
         }
         continue;
       }
@@ -185,7 +222,12 @@ window.__rhythm = function (opts = {}) {
       if (ours(p) || !shown(p)) continue;
       const pr = p.getBoundingClientRect();
       if (pr.width < 120 || pr.height < 8) continue;
-      const kids = [...p.children].filter((k) => !ours(k) && shown(k) && getComputedStyle(k).position !== "absolute" && getComputedStyle(k).position !== "fixed" && k.getBoundingClientRect().height > 0);
+      const kids = [...p.children].filter((k) => {
+        if (ours(k) || !shown(k) || k.getBoundingClientRect().height <= 0) return false;
+        const ks = getComputedStyle(k);
+        // Inline runs and line breaks are part of a line, not blocks.
+        return ks.position !== "absolute" && ks.position !== "fixed" && ks.display !== "inline" && k.tagName !== "BR";
+      });
       if (kids.length < 1) continue;
       const rects = kids.map(layoutRect);
       // Only a vertical stack: each block starts at or below the previous one's end.
@@ -228,6 +270,7 @@ window.__rhythm = function (opts = {}) {
       h: Math.round(cr.height),
       grid,
       unit,
+      text: textMode,
       pairs: sortCount(pairs),
       spaces: sortCount(spaces),
       misses: uniq.map(({ el, ...m }) => m),
@@ -315,12 +358,12 @@ window.__rhythm = function (opts = {}) {
     const pairs = [...new Set(result.flatMap((c) => c.pairs.map((s) => s.split("×")[0])))];
     const spaces = [...new Set(result.flatMap((c) => c.spaces.map((s) => s.split("×")[0])))].sort((a, b) => a - b);
     const row = (lab, name, min, max, val) =>
-      `<label style="display:grid;grid-template-columns:56px 1fr 28px;align-items:center;gap:8px">${lab}<input type="range" data-k="${name}" min="${min}" max="${max}" value="${val}"><b>${val}</b></label>`;
+      `<label style="display:grid;grid-template-columns:56px 1fr 28px;align-items:center;gap:8px">${lab}<input type="range" data-k="${name}" min="${min}" max="${max}" step="${name === "unit" ? 4 : 1}" value="${val}"><b>${val}</b></label>`;
     const tog = (k) => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-t="${k}" ${state.layers[k] ? "checked" : ""}>${k}</label>`;
     p.innerHTML =
       `<b style="font-weight:600">Vertical rhythm</b>` +
       row("Grid", "grid", 2, 16, state.grid) +
-      row("Rhythm", "unit", 4, 48, state.unit) +
+      row("Rhythm", "unit", 8, 48, state.unit) +
       `<div style="display:flex;gap:12px">${tog("rhythm")}${tog("grid")}${tog("baselines")}${tog("bands")}${tog("misses")}</div>` +
       `<div style="color:${nGrid ? "#ff9a9a" : "#9fe0b0"}">${nGrid} off the grid</div>` +
       `<div style="color:${nRhythm ? "#ffd27a" : "#9fe0b0"}">${nRhythm} off the rhythm</div>` +
