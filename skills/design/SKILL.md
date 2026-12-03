@@ -1,11 +1,11 @@
 ---
 name: design
-description: Designs and reviews interfaces with the better-* skills for accessibility, layout, writing, typography, color and UI polish, sets spacing with spacing-rhythm, keeps the result from looking generated with anti-slop, and aligns edges with the gridlines skill. Use to create a new screen, flow, component or frame (in code, in a design tool through its MCP, or as a spec), to review an existing one into one ranked report, or to align edges and fix padding or margins.
+description: Designs and reviews interfaces with the better-* skills for accessibility, layout, writing, typography, color and UI polish, sets spacing with spacing-rhythm, keeps the result from looking generated with anti-slop, and aligns edges and the vertical rhythm with the gridlines skill. Use to create a new screen, flow, component or frame (in code, in a design tool through its MCP, or as a spec), to review an existing one into one ranked report, or to align edges, check the vertical rhythm, and fix padding or margins.
 ---
 
 # Design
 
-This skill routes interface work to the `better-*` skills and applies their rules. It has three modes: **Create**, **Review** and **Gridlines**. The rules belong to the domain skills. Accessibility belongs to `better-accessibility`, structure to `better-layout`, copy to `better-writing`, type to `better-typography`, color to `better-colors`, visual polish and motion to `better-ui`. If `clean-copy` is installed, it decides which copy must exist before `better-writing` phrases it. If `spacing-rhythm` is installed, it sets the spacing and type steps before the layout starts. If `anti-slop` is installed, it decides structure, emphasis and repetition: the screen's one job, what gets a box, what gets marked, and where each fact appears. If `gridlines` is installed, it owns the horizontal edges and the vertical centre of rows inside `better-layout`: it measures them with guides instead of by eye. Read each skill at `../<skill>/SKILL.md` relative to this skill's base directory, and read its reference files only when a decision needs them.
+This skill routes interface work to the `better-*` skills and applies their rules. It has three modes: **Create**, **Review** and **Gridlines**. The rules belong to the domain skills. Accessibility belongs to `better-accessibility`, structure to `better-layout`, copy to `better-writing`, type to `better-typography`, color to `better-colors`, visual polish and motion to `better-ui`. If `clean-copy` is installed, it decides which copy must exist before `better-writing` phrases it. If `spacing-rhythm` is installed, it sets the spacing and type steps before the layout starts. If `anti-slop` is installed, it decides structure, emphasis and repetition: the screen's one job, what gets a box, what gets marked, and where each fact appears. If `gridlines` is installed, it owns the horizontal edges, the vertical centre of rows and the vertical rhythm inside `better-layout`: it measures them with guides instead of by eye. `spacing-rhythm` sets the scale; `gridlines` checks that the page keeps it. Read each skill at `../<skill>/SKILL.md` relative to this skill's base directory, and read its reference files only when a decision needs them.
 
 ## Pick the mode
 
@@ -15,7 +15,7 @@ This skill routes interface work to the `better-*` skills and applies their rule
 | Change or extend an existing interface | **Create**, scoped to the change |
 | Check, audit or critique an interface that exists | **Review** |
 | A review of a branch, PR or uncommitted change | Review, through `interface-review` (step 2 of Review) |
-| Align edges, fix padding or margins, do the gridline or margin exercise, or a layout that "looks off" because of its edges | **Gridlines**: load `gridlines` and follow its process |
+| Align edges, fix padding or margins, check the vertical rhythm, do the gridline or margin exercise, or a layout that "looks off" because of its edges or spacing | **Gridlines**: load `gridlines` and follow its process |
 
 When a request is both, create first, then run a `quick` review on the result. If the mode is unclear, assume Create when nothing exists yet.
 

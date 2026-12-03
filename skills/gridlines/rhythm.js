@@ -1,0 +1,306 @@
+// Injected into a page next to probe.js. Measures vertical rhythm the way
+// Gridlover shows it: faint lines on the spacing grid, strong lines on the
+// rhythm (the body line height), the vertical spaces between blocks as bands
+// with their size, and every line height, text line, space and box that
+// misses them.
+//
+//   window.__rhythm({ grid: 4, unit: 20, containers: 'main, aside', draw: true, panel: false })
+//
+// grid       the spacing grid. Default: --grid on :root, else 4. Off the grid
+//            is an error (red).
+// unit       the rhythm: every line height, space and block edge is a
+//            multiple of it. Default: --rhythm on :root, else the body line
+//            height. On the grid but off the rhythm is a rhythm miss (amber).
+// containers CSS selectors; each one is measured from its own top edge.
+// panel      true adds a small live panel (grid and rhythm sliders, layer
+//            toggles, the counts) that measures again on every change.
+//
+// Returns one entry per container: grid, unit, the type pairs in use, the
+// spaces in use, and the misses with their level ("grid" or "rhythm"). A
+// miss is 2px or more off (the same 1px allowance as probe.js).
+window.__rhythm = function (opts = {}) {
+  const TOL = 1;
+  const root = getComputedStyle(document.documentElement);
+  const grid = +opts.grid || parseFloat(root.getPropertyValue("--grid")) || 4;
+  const bodyLH = parseFloat(getComputedStyle(document.body).lineHeight);
+  const unit = +opts.unit || parseFloat(root.getPropertyValue("--rhythm")) || (Number.isFinite(bodyLH) ? bodyLH : grid * 4);
+  const draw = opts.draw !== false;
+  const layers = Object.assign({ grid: true, bands: true, misses: true }, opts.layers || {});
+
+  document.querySelectorAll("[data-rhythm]").forEach((n) => n.remove());
+
+  const sel =
+    opts.containers ||
+    'main, aside, [role="dialog"], [role="menu"], [data-slot="sheet-content"], [data-slot="dialog-content"]';
+  let containers = [...new Set(document.querySelectorAll(sel))].filter((c) => {
+    const r = c.getBoundingClientRect();
+    return r.width > 120 && r.height > 24;
+  });
+  if (!containers.length) containers = [document.body];
+
+  const ours = (el) => el.closest("[data-rhythm], [data-rhythm-panel], [data-gridline]");
+  const shown = (el) => {
+    const cs = getComputedStyle(el);
+    return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0;
+  };
+  const clear = (c) => !c || /rgba\(0, 0, 0, 0\)|transparent/.test(c);
+  const isBox = (el) => {
+    const cs = getComputedStyle(el);
+    const fill = !clear(cs.backgroundColor);
+    const border = ["Left", "Right", "Top", "Bottom"].every(
+      (s) => parseFloat(cs[`border${s}Width`]) > 0 && !clear(cs[`border${s}Color`]),
+    );
+    return fill || border || (cs.boxShadow && cs.boxShadow !== "none");
+  };
+  // Distance from v to the nearest rhythm line, and to the nearest grid line.
+  const dist = (v, step) => {
+    const m = ((v % step) + step) % step;
+    return Math.min(m, step - m);
+  };
+  const off = (v) => dist(v, unit);
+  const level = (v) => (dist(v, grid) > TOL ? "grid" : "rhythm");
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const label = (el) => (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 24) || `<${el.tagName.toLowerCase()}>`;
+
+  // Text inside a small box (a button, tag, field, badge) is centred in that
+  // box, not set on the page's lines. Check the box instead of the text.
+  const CONTROL = 'button, a, input, select, textarea, label, kbd, [role="button"], [role="tab"], [role="menuitem"], [role="option"]';
+  const inControl = (el, c) => {
+    for (let a = el; a && a !== c; a = a.parentElement) {
+      const r = a.getBoundingClientRect();
+      if (r.height <= 48 && (isBox(a) || a.matches(CONTROL))) return a;
+    }
+    return null;
+  };
+  // Text centred in a fixed bar (a top bar, a toolbar, a dock header) is
+  // placed by the bar, not by the lines: 20px text in a 64px bar sits at 22.
+  // Check the bar's height instead.
+  const inBar = (el, c) => {
+    for (let a = el, i = 0; a && a !== c && i < 3; a = a.parentElement, i++) {
+      const cs = getComputedStyle(a);
+      const r = a.getBoundingClientRect();
+      if (/flex|grid/.test(cs.display) && cs.alignItems === "center" && r.height <= 64 && cs.flexDirection !== "column") return a;
+    }
+    return null;
+  };
+
+  const out = [];
+  for (const c of containers) {
+    const cr = c.getBoundingClientRect();
+    const origin = cr.top;
+    const misses = [];
+    const pairs = {};
+    const spaces = {};
+    const bands = [];
+    const miss = (kind, el, px, note) => misses.push({ kind, level: level(px), y: Math.round(el.getBoundingClientRect().top - origin), px: r1(px), off: r1(off(px)), item: label(el), note, el });
+
+    // 1. Type: every element that holds its own text.
+    const seenControl = new Set();
+    for (const el of c.querySelectorAll("*")) {
+      if (ours(el) || !shown(el)) continue;
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!own.length) continue;
+      const cs = getComputedStyle(el);
+      const fs = parseFloat(cs.fontSize);
+      const lh = cs.lineHeight === "normal" ? null : parseFloat(cs.lineHeight);
+      const key = `${r1(fs)}/${lh === null ? "normal" : r1(lh)}`;
+      pairs[key] = (pairs[key] || 0) + 1;
+      if (lh === null) miss("line-height", el, 0, "normal: set a line height on the grid");
+      else if (off(lh) > 0.01) miss("line-height", el, lh, `${r1(fs)}/${r1(lh)}`);
+
+      const control = inControl(el, c);
+      if (control) {
+        if (!seenControl.has(control)) {
+          seenControl.add(control);
+          const h = control.getBoundingClientRect().height;
+          if (off(h) > TOL) miss("control-height", control, h, "height off the rhythm");
+        }
+        continue;
+      }
+      const bar = inBar(el, c);
+      if (bar) {
+        if (!seenControl.has(bar)) {
+          seenControl.add(bar);
+          const h = bar.getBoundingClientRect().height;
+          if (off(h) > TOL) miss("bar-height", bar, h, "bar height off the rhythm");
+        }
+        continue;
+      }
+      // Inline runs share their parent's line boxes; measure block text only.
+      if (cs.display.startsWith("inline") && cs.display !== "inline-block" && cs.display !== "inline-flex" && cs.display !== "inline-grid") continue;
+      if (lh === null) continue;
+      // The first line box starts at the content edge of a block. Glyph
+      // rects only give the font's ascent and descent, so they are a fallback.
+      let lineTop;
+      if (cs.display !== "inline") {
+        const r = el.getBoundingClientRect();
+        lineTop = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop) - origin;
+        // A flex or grid box that centres its text: use the text's own line.
+        if (/flex|grid/.test(cs.display) && cs.alignItems === "center") {
+          const range = document.createRange();
+          range.selectNodeContents(own[0]);
+          const first = [...range.getClientRects()].find((q) => q.height > 0);
+          if (first) lineTop = first.top - (lh - first.height) / 2 - origin;
+        }
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(own[0]);
+        const first = [...range.getClientRects()].find((q) => q.height > 0);
+        if (!first) continue;
+        lineTop = first.top - (lh - first.height) / 2 - origin;
+      }
+      if (off(lineTop) > TOL) miss("text-line", el, lineTop, "first line box starts off the rhythm");
+    }
+
+    // 2. Spaces: the vertical gaps between stacked blocks, and the padding
+    //    above the first and below the last block (Gridlover's blue bands).
+    const band = (top, bottom, parent) => {
+      const h = bottom - top;
+      if (h < 0.5) return;
+      const px = r1(h);
+      spaces[px] = (spaces[px] || 0) + 1;
+      const pr = parent.getBoundingClientRect();
+      bands.push({ top: top - origin, h, left: pr.left, width: pr.width, on: off(h) <= TOL, level: level(h) });
+      if (off(h) > TOL) misses.push({ kind: "space", level: level(h), y: Math.round(top - origin), px, off: r1(off(h)), item: label(parent), note: "space off the rhythm", el: parent });
+    };
+    for (const p of [c, ...c.querySelectorAll("*")]) {
+      if (ours(p) || !shown(p)) continue;
+      const pr = p.getBoundingClientRect();
+      if (pr.width < 120 || pr.height < 8) continue;
+      const kids = [...p.children].filter((k) => !ours(k) && shown(k) && getComputedStyle(k).position !== "absolute" && getComputedStyle(k).position !== "fixed" && k.getBoundingClientRect().height > 0);
+      if (kids.length < 1) continue;
+      const rects = kids.map((k) => k.getBoundingClientRect());
+      // Only a vertical stack: each block starts at or below the previous one's end.
+      const stacked = rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 0.5);
+      if (!stacked) continue;
+      const cs = getComputedStyle(p);
+      const innerTop = pr.top + parseFloat(cs.borderTopWidth);
+      const innerBottom = pr.bottom - parseFloat(cs.borderBottomWidth);
+      if (parseFloat(cs.paddingTop) > 0) band(innerTop, rects[0].top, p);
+      for (let i = 1; i < rects.length; i++) band(rects[i - 1].bottom, rects[i].top, p);
+      if (parseFloat(cs.paddingBottom) > 0) band(rects[rects.length - 1].bottom, innerBottom, p);
+    }
+
+    // 3. Blocks: wide boxes (panels, cards, rows) start and end on the grid.
+    for (const el of c.querySelectorAll("*")) {
+      if (ours(el) || !shown(el) || !isBox(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < cr.width * 0.4 || r.height <= 48) continue;
+      if (off(r.top - origin) > TOL) miss("block-edge", el, r.top - origin, "top off the rhythm");
+      else if (off(r.height) > TOL) miss("block-edge", el, r.height, "height off the rhythm");
+    }
+
+    // One miss per element and kind.
+    const seen = new Set();
+    const uniq = misses.filter((m) => {
+      const k = `${m.kind}|${m.y}|${m.item}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+
+    const name =
+      c.getAttribute("aria-label") ||
+      c.querySelector("h1, h2, h3, [role='heading']")?.textContent.trim().slice(0, 30) ||
+      c.tagName.toLowerCase();
+    const sortCount = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${n}`);
+    out.push({
+      container: name,
+      top: Math.round(origin),
+      h: Math.round(cr.height),
+      grid,
+      unit,
+      pairs: sortCount(pairs),
+      spaces: sortCount(spaces),
+      misses: uniq.map(({ el, ...m }) => m),
+    });
+
+    if (!draw) continue;
+    const add = (style) => {
+      const d = document.createElement("div");
+      d.dataset.rhythm = "";
+      Object.assign(d.style, { position: "fixed", pointerEvents: "none", zIndex: 2147483645, ...style });
+      document.body.appendChild(d);
+      return d;
+    };
+    if (layers.grid)
+      add({
+        left: `${cr.left}px`,
+        top: `${cr.top}px`,
+        width: `${cr.width}px`,
+        height: `${cr.height}px`,
+        backgroundImage: [
+          `repeating-linear-gradient(to bottom, rgba(90,170,255,.6) 0 1px, transparent 1px ${unit}px)`,
+          `repeating-linear-gradient(to bottom, rgba(90,170,255,.12) 0 1px, transparent 1px ${grid}px)`,
+        ].join(","),
+      });
+    if (layers.bands)
+      for (const b of bands) {
+        const d = add({
+          left: `${b.left}px`,
+          top: `${origin + b.top}px`,
+          width: `${b.width}px`,
+          height: `${b.h}px`,
+          background: b.on ? "rgba(90,160,255,.22)" : b.level === "grid" ? "rgba(255,80,80,.3)" : "rgba(255,190,60,.28)",
+          font: "500 10px/12px ui-monospace, monospace",
+          color: b.on ? "rgb(150,200,255)" : b.level === "grid" ? "rgb(255,140,140)" : "rgb(255,210,120)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          paddingRight: "4px",
+          overflow: "hidden",
+        });
+        if (b.h >= 10) d.textContent = r1(b.h);
+      }
+    if (layers.misses)
+      for (const m of uniq) {
+        if (m.kind === "space") continue;
+        const r = m.el.getBoundingClientRect();
+        add({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, outline: m.level === "grid" ? "1px dashed rgba(255,80,80,.95)" : "1px dashed rgba(255,190,60,.9)" });
+      }
+  }
+
+  if (opts.panel) panel({ grid, unit, layers, containers: opts.containers }, out);
+  return out;
+
+  // A small live panel, like Gridlover's top bar: change the grid or the
+  // rhythm and the page is measured again.
+  function panel(state, result) {
+    let p = document.querySelector("[data-rhythm-panel]");
+    if (!p) {
+      p = document.createElement("div");
+      p.dataset.rhythmPanel = "";
+      Object.assign(p.style, {
+        position: "fixed", right: "12px", bottom: "12px", zIndex: 2147483647, width: "240px",
+        padding: "12px", background: "rgba(10,14,22,.94)", color: "#dfe8f5", border: "1px solid rgba(90,170,255,.5)",
+        font: "12px/16px ui-sans-serif, system-ui, sans-serif", display: "grid", gap: "8px",
+      });
+      document.body.appendChild(p);
+    }
+    const all = result.flatMap((c) => c.misses);
+    const nGrid = all.filter((m) => m.level === "grid").length;
+    const nRhythm = all.length - nGrid;
+    const pairs = [...new Set(result.flatMap((c) => c.pairs.map((s) => s.split("×")[0])))];
+    const spaces = [...new Set(result.flatMap((c) => c.spaces.map((s) => s.split("×")[0])))].sort((a, b) => a - b);
+    const row = (lab, name, min, max, val) =>
+      `<label style="display:grid;grid-template-columns:56px 1fr 28px;align-items:center;gap:8px">${lab}<input type="range" data-k="${name}" min="${min}" max="${max}" value="${val}"><b>${val}</b></label>`;
+    const tog = (k) => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-t="${k}" ${state.layers[k] ? "checked" : ""}>${k}</label>`;
+    p.innerHTML =
+      `<b style="font-weight:600">Vertical rhythm</b>` +
+      row("Grid", "grid", 2, 16, state.grid) +
+      row("Rhythm", "unit", 4, 48, state.unit) +
+      `<div style="display:flex;gap:12px">${tog("grid")}${tog("bands")}${tog("misses")}</div>` +
+      `<div style="color:${nGrid ? "#ff9a9a" : "#9fe0b0"}">${nGrid} off the grid</div>` +
+      `<div style="color:${nRhythm ? "#ffd27a" : "#9fe0b0"}">${nRhythm} off the rhythm</div>` +
+      `<div style="opacity:.75">Type: ${pairs.join(", ")}</div>` +
+      `<div style="opacity:.75">Spaces: ${spaces.join(", ")}</div>`;
+    const again = () => {
+      const grid = +p.querySelector('[data-k="grid"]').value;
+      const unit = +p.querySelector('[data-k="unit"]').value;
+      const layers = {};
+      p.querySelectorAll("[data-t]").forEach((i) => (layers[i.dataset.t] = i.checked));
+      window.__rhythm({ grid, unit, layers, containers: state.containers, panel: true });
+    };
+    p.querySelectorAll("input").forEach((i) => i.addEventListener("input", again));
+  }
+};
