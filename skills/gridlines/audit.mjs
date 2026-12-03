@@ -12,6 +12,7 @@
 //   SETTLE_MS      wait after load before measuring (default 3000)
 //   CONTAINERS     CSS selectors to measure instead of the defaults
 //   TAG            suffix for the output file names
+//   HEIGHT         viewport height (default: the page's full height, max 6000)
 //   RHYTHM         the rhythm in px (for example 8 or 20): also run rhythm.js
 //                  and save <slug>-rhythm.png/.json with the lines, the
 //                  spaces and the misses. RHYTHM=1 uses the body line height.
@@ -41,6 +42,13 @@ const page = await browser.newPage({
 });
 await page.goto(url, { waitUntil: "domcontentloaded", timeout: 240_000 });
 await page.waitForTimeout(+(process.env.SETTLE_MS || 3000));
+// Capture the whole page: grow the viewport to the document's height, so
+// the guides (drawn position: fixed) cover everything. HEIGHT overrides it.
+const fullHeight = +process.env.HEIGHT || Math.min(
+  await page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)),
+  6000,
+);
+if (fullHeight > 900) await page.setViewportSize({ width: +width, height: fullHeight });
 if (prepPath) {
   const prep = (await import(pathToFileURL(resolve(prepPath)).href)).default;
   await prep(page);
