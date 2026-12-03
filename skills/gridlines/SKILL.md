@@ -15,7 +15,7 @@ This skill owns horizontal edges, the vertical centre of rows, and the vertical 
 
 ## Before you start
 
-1. Read the project's design policy. If it records edge lines (for example "text sits 16px in, controls 8px in") or a rhythm ("4px grid, 8px rhythm"), those values are the target. Do not re-derive them and do not change them without the owner's approval.
+1. Read the project's design policy. If it records edge lines (for example "text sits 16px in, controls 8px in") or a rhythm ("4px grid, 8px rhythm"), those values are the target. Do not re-derive them and do not change them without the owner's approval. With no policy, and `spacing-rhythm` installed, its rules are the policy: dense product UI on the 4px grid, text-heavy pages on rows of the body line height.
 2. Run the app locally and use real data where possible. Empty and logged-out states hide most of the rows that misalign. If you can only see empty states, say so in the report.
 
 ## Process
@@ -33,15 +33,15 @@ Measure at 1440px and at 390px. Open every overlay the page owns: menus, selects
 
 The probe measures ink, not boxes: a text run's glyph bounds, an icon's drawn shape (not its viewBox), and for a boxed control (fill, full border or shadow) the box itself. It draws, per container: the **lead line** (first ink in text rows) and the **label line** (first text after a leading icon) in solid red, the **box line** in faint red, the **icon-column centre** in fainter red, the **trailing line** in blue, and the **trailing centre** in amber.
 
-The audit also draws the vertical rhythm with `rhythm.js` (same folder) and saves `<slug>-rhythm.png/.json`. The rhythm is the page's own body line height, found on the page: 16, 20, 24 … on the 4px grid, as in Gridlover and Richard Rutter's "Compose to a vertical rhythm" (24 ways). `RHYTHM=<px>` sets another rhythm, `RHYTHM=0` skips the pass, `GRID` sets the grid under it (default 4). Live: paste it and call `window.__rhythm({ panel: true })`; the panel has sliders for the grid and the rhythm (in 4px steps).
+The audit also draws the vertical rhythm with `rhythm.js` (same folder) and saves `<slug>-rhythm.png/.json`. The rhythm is the page's own body line height, found on the page: 16, 20, 24 … on the 4px grid, as in Gridlover and Richard Rutter's "Compose to a vertical rhythm" (24 ways). `RHYTHM=<px>` sets another rhythm (`RHYTHM=4` for dense product UI on the 4px grid, see [Vertical rhythm](#vertical-rhythm)), `RHYTHM=0` skips the pass, `GRID` sets the grid under it (default 4). Live: paste it and call `window.__rhythm({ panel: true })`; the panel has sliders for the grid and the rhythm (in 4px steps).
 
 It draws a clear line on every row, the 4px grid barely visible underneath, the spaces between blocks as bands with their size (blue on the rhythm, amber on the grid only, red off the grid), and dashed outlines on misses. It checks, per container:
 - every line height is a whole number of rows (text in a control only keeps to the grid);
 - every line of text starts on a row or a half row (text centred in a bar or a control is placed by its box, so the bar's height is checked instead);
-- control heights keep to an 8px step (they sit inside a bar or row);
+- control heights keep to the grid (they sit inside a bar or row; `control: 8` makes the step 8);
 - the spaces between stacked blocks are whole rows, padding bands whole or half rows;
 - wide blocks start and end on a row.
-- the type sizes are one scale: the body size times one ratio (minor third 1.2, major third 1.25, perfect fourth 1.333 …), rounded. It finds the largest ratio that fits (no size more than one step from the next, each within 0.6px of its step) and reports the sizes off it (`# Type scale`). `scale: "minor third"` or `scale: 1.2` forces one.
+- the type sizes are one scale: the body size times one ratio (minor third 1.2, major third 1.25, perfect fourth 1.333 …), rounded. It finds the largest ratio that fits (no size more than one step from the next, each within 0.6px of its step) and reports the sizes off it (`# Type scale`). `scale: "minor third"` or `scale: 1.2` forces one. When the project has its own type tokens, a size off the scale is a note for the owner, not a fix.
 
 A miss off the grid is `MISS` (an error); on the grid but off the rhythm is `OFF`. For a dense UI on a small unit (8) with baselines on the lines, pass `text: "baseline"`.
 
@@ -64,7 +64,7 @@ Does the project policy name this container's lines?
     └── No → take the line most rows already sit on. Move the minority.
 ```
 
-The rhythm is the body line height (the policy can name another). Decide it before the type: body 14/24 gives a 24px rhythm, 13/20 a 20px one. Do not report a page as "on rhythm" from a pass at the grid step: at 4px nearly everything passes.
+The rhythm is the body line height (the policy can name another). Decide it before the type: body 14/24 gives a 24px rhythm, 13/20 a 20px one. Dense product UI on the 4px grid has a rhythm of 4 (see [Vertical rhythm](#vertical-rhythm)). On a page meant to keep rows, do not report it as "on rhythm" from a pass at the grid step: at 4px nearly everything passes.
 
 Then classify every row as edge-positioned or centred. A row is never in between: an item that sits 3px off-centre and 5px off the edge belongs to neither and reads as a mistake.
 
@@ -133,13 +133,14 @@ Why: Linear's redraw has one line through the icons, one through the labels, and
 
 The model is Gridlover's and Richard Rutter's ("Compose to a vertical rhythm", 24 ways; Tim Brown's "More meaningful typography" for the scale): the body line height is the rhythm, and everything vertical is a whole number of rows.
 
+- **Name the model first.** Rows of the body line height suit text-heavy pages (editorial, docs, landing, long settings forms). Dense product UI (dashboards, tables, sidebars) usually mixes Tailwind pairs such as 14/20 and 12/16; there the rhythm is the 4px grid, as `spacing-rhythm` sets it. Run it with `RHYTHM=4` (live: `__rhythm({ unit: 4 })`): line heights, line boxes, spaces and heights are then checked on 4, and the row rules below do not apply. Do not move a product from one model to the other without the owner's approval.
 - **The rhythm is the body line height, on the grid.** 14/24 body: a 24px rhythm. The 4px grid stays for gaps inside one line: icon to label, tag padding.
 - **The sizes are one scale.** Every size is the body size times one ratio (Tim Brown's "More meaningful typography"; Gridlover's scale factor): from a 14px body on a minor third, 12, 14, 17, 20, (24), 29, 35. A scale may skip a step (here 24) but not more. Font sizes are free of the 4px grid; line heights are not.
 - **Every line height is whole rows.** On 24: 12/24, 14/24, 16/24, 20/24; larger type takes two rows: 28/48, 36/48. Each line of text then fills one row.
 - **Every space between blocks is whole rows.** On 24: 24, 48, 72. A 16px margin under a heading breaks every line after it.
 - **Padding may be a half row.** Inside a component, padding can be half the rhythm (Rutter's half-line): a list row with a title and a meta line is 12 + 24 + 24 + 12 = 72. Its edges stay on whole rows, its text sits on half rows, the same in every row. Without padding the text touches the dividers. `half: false` makes the check strict.
 - **Heights add up.** A bar (top bar, toolbar, card footer) is 48 or 72, with its controls centred in it.
-- **Controls sit inside rows.** A button, field or tag keeps an 8px step (24, 32, 40) and is centred in its bar or row; the bar takes the rhythm, not the control.
+- **Controls sit inside rows.** A button, field or tag keeps to the grid (24, 28, 32, 36, 40) and is centred in its bar or row; the bar takes the rhythm, not the control. A policy can ask for an 8px step (`control: 8`).
 - **Hairlines take no height.** A 1px border pushes everything below it 1px off; draw dividers as an inset `box-shadow`.
 - **Small text in a tall line box.** An inline label in a block with the body line height sits in its parent's line box. Make the parent flex, or give the label the row's line height.
 - **Dense UIs on 8.** When a 24px rhythm is too loose, use an 8px rhythm with `text: "baseline"`: every baseline on a line, with a baseline shift per type style (`position: relative; top`).
@@ -165,8 +166,8 @@ Why: two shape families in one bar read as two systems, and the eye compares the
 - **Per-item nudges.** `ml-px` on one label is a fix that the next row added to that container will not inherit.
 - **Measuring boxes instead of ink.** A button's box at 8px with its label at 16px is correct, not a miss.
 - **Auditing empty states only** and reporting the page as aligned.
-- **Margins that are not whole rows.** 8, 12 and 16 fit the grid and break the rhythm: every line after them starts mid-row.
-- **Checking rhythm at the grid step.** A 4px pass hides a 14/20 body in a page of 8px blocks. Check at the rhythm unit.
+- **Margins that are not whole rows** on a page that keeps rows. 8, 12 and 16 fit the grid and break the rhythm: every line after them starts mid-row.
+- **Checking a row rhythm at the grid step.** A 4px pass hides a 14/20 body in a page of 8px blocks. Check at the rhythm unit; use `RHYTHM=4` only when the policy chose the 4px grid.
 - **Borders on stacked blocks.** Each 1px border moves the next block off the rhythm.
 - **Centring the top bar on the bar** when the window controls sit higher or lower than the bar's middle.
 
@@ -179,7 +180,7 @@ Why: two shape families in one bar read as two systems, and the eye compares the
 - [ ] Sidebar: icon column, text line, headers on the icon edge, children indented one column
 - [ ] Bars: one centre line, aligned to the window controls in desktop apps
 - [ ] Fixes made in container padding or shared inset variables, not on single items
-- [ ] Rhythm named (the body line height unless the policy says otherwise), drawn with `rhythm.js`
+- [ ] Rhythm named (the body line height on text-heavy pages, 4 on dense product UI, or what the policy names), drawn with `rhythm.js`
 - [ ] Line heights, spaces, control and row heights on the rhythm; hairlines as inset shadows
 - [ ] Re-drawn: every item within 1px of its line, 0 `MISS` and 0 `OFF` at the rhythm unit
 - [ ] New lines recorded in the policy; report lists what was not covered

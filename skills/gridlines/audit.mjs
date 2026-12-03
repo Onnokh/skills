@@ -16,7 +16,9 @@
 //   RHYTHM         the rhythm pass (rhythm.js) runs by default with the page's
 //                  body line height as the rhythm and saves
 //                  <slug>-rhythm.png/.json. RHYTHM=<px> sets another rhythm,
-//                  RHYTHM=0 skips the pass.
+//                  RHYTHM=0 skips the pass. RHYTHM=4 checks dense product UI
+//                  on the 4px grid (line heights such as 14/20 and 12/16).
+//   CONTROL        the step for control heights (default: the grid)
 //   GRID           the spacing grid under the rhythm (default 4)
 //   RHYTHM_CONTAINERS  CSS selectors for the rhythm pass (default: main,
 //                  aside and open dialogs, menus and sheets)
@@ -76,6 +78,7 @@ if (process.env.RHYTHM !== "0") {
     {
       unit: +process.env.RHYTHM > 1 ? +process.env.RHYTHM : undefined,
       grid: process.env.GRID ? +process.env.GRID : undefined,
+      control: process.env.CONTROL ? +process.env.CONTROL : undefined,
       containers: process.env.RHYTHM_CONTAINERS || undefined,
     },
   );
