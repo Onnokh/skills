@@ -46,7 +46,7 @@ A miss off the grid is `MISS` (an error); on the grid but off the rhythm is `OFF
 
 ### 2. Read
 
-For each container, write down its lines from the summary: lead, box, icon centre, label, trailing, trailing centre. Then list every `MISS` row: which item, which edge (`leading`, `label`, `icon-column`, `trailing`, `vertical-centre`), how far off, which line it should be on. Look at the capture too; the probe groups rows by centre and can mis-assign an item, so confirm each miss by eye before acting on it.
+For each container, write down its lines from the summary: lead, box, icon centre, label, trailing, trailing centre. Then list every `MISS` row: which item, which edge (`leading`, `label`, `icon-column`, `trailing`, `vertical-centre`, `corner`), how far off, which line it should be on. Look at the capture too; the probe groups rows by centre and can mis-assign an item, so confirm each miss by eye before acting on it.
 
 For the rhythm, write down the type pairs and the spaces in use from the summary (`type 14/24×24  12/16×15`, `spaces 8×8 16×3 24×3`). Mixed line heights (20 next to 24 and 32) are the usual reason why no unit above 4 fits.
 
@@ -113,6 +113,11 @@ Why: Linear's redraw has one line through the icons, one through the labels, and
 - Panels that share an edge share the line: the filters on a table toolbar end exactly under the trailing edge of the panel above.
 - The window frame (navbar, status bar) gets its own line from the window edge, shared by the first and last item of every frame bar.
 - Inside one product area, every panel uses the same text line. Different areas may differ (dense data panels at 8px, settings pages at 16px) when the policy says so.
+
+### Corners
+
+- **A control in a corner sits the same distance from both edges.** A button in a card footer with 16px above and below it is 16px from the side too, not the card's 24px text inset. The eye measures the corner, not the column. The probe reports it as `corner` (`MISS … corner: 24px vs 16px`: side vs top or bottom).
+- **The text line still holds for text.** Only boxed controls take the corner inset; labels and quiet buttons stay on the text line.
 
 ### Optical corrections
 

@@ -216,6 +216,30 @@ window.__gridlines = function (opts = {}) {
       return miss;
     });
 
+    // Corners: a boxed control near a corner of the box around it (a card,
+    // a footer, a panel) sits the same distance from both edges. 16px under
+    // a button and 24px beside it reads as a mistake.
+    for (const el of c.querySelectorAll('button, a, input, select, [role="button"]')) {
+      if (!shown(el) || !isBox(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height > 64 || r.width < 8) continue;
+      let frame = null;
+      for (let a = el.parentElement; a; a = a === c ? null : a.parentElement) {
+        const fr = a.getBoundingClientRect();
+        if (isBox(a) && (fr.height > r.height + 8 || fr.width > r.width + 8)) { frame = a; break; }
+      }
+      if (!frame) continue;
+      const f = frame.getBoundingClientRect();
+      const fs = getComputedStyle(frame);
+      // Inset shadows and borders are drawn inside: measure from the box edge.
+      const ins = { left: r.left - f.left, right: f.right - r.right, top: r.top - f.top, bottom: f.bottom - r.bottom };
+      const h = Math.min(ins.left, ins.right);
+      const v = Math.min(ins.top, ins.bottom);
+      if (h < 0 || v < 0 || h > 32 || v > 32) continue;
+      if (Math.abs(h - v) > 1)
+        outliers.push({ y: Math.round(r.top - cr.top), edge: "corner", px: Math.round(h), line: Math.round(v), item: (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 18) });
+    }
+
     const name =
       c.getAttribute("aria-label") ||
       c.querySelector("h1, h2, h3, [role='heading']")?.textContent.trim().slice(0, 30) ||
