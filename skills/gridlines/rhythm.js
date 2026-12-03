@@ -14,11 +14,12 @@
 // unit       the rhythm. Default: --rhythm on :root, else the body line
 //            height, found on the page. On the grid but off the rhythm is a
 //            rhythm miss (amber).
-// text       "row" (default when the rhythm is the body line height): each
-//            line box starts on a row. "baseline": for a small unit (8) with
-//            every baseline on a line.
+// text       "row" (default when the rhythm is the body line height, or the
+//            grid itself for dense product UI: RHYTHM=4): each line box starts
+//            on a row. "baseline": for a small unit (8) with every baseline on
+//            a line.
 // control    the step for control heights (buttons, fields, tags), which sit
-//            inside a bar or row. Default: the smaller of the rhythm and 8.
+//            inside a bar or row. Default: the grid (24, 28, 32, 36, 40).
 // containers CSS selectors; each one is measured from its own top edge.
 // panel      true adds a small live panel (grid and rhythm sliders, layer
 //            toggles, the counts) that measures again on every change.
@@ -36,15 +37,18 @@ window.__rhythm = function (opts = {}) {
   // How text is checked. "row" (Gridlover, Rutter's 24 ways article): the
   // rhythm is the body line height and every line box fills whole rows.
   // "baseline": a small unit (8) with every baseline on a line. Default:
-  // "row" when the rhythm is the body line height or more.
-  const textMode = opts.text || (Number.isFinite(bodyLH) && unit >= bodyLH - TOL ? "row" : "baseline");
+  // "row" when the rhythm is the body line height or more, and when the
+  // rhythm is the grid (dense product UI with mixed pairs such as 14/20 and
+  // 12/16: every line box on the grid).
+  const textMode = opts.text || (unit <= grid || (Number.isFinite(bodyLH) && unit >= bodyLH - TOL) ? "row" : "baseline");
   // Controls (buttons, fields, tags) sit inside a bar or a row and are
-  // placed by it; their own height only keeps to a sub-grid.
-  const ctlStep = +opts.control || Math.min(unit, 8);
+  // placed by it; their own height only keeps to the grid (36 is fine).
+  const ctlStep = +opts.control || grid;
   // Padding inside a component may be half a row (Rutter's half-line), so a
   // list row is 12 + 24 + 24 + 12 = 72: its edges stay on whole rows, its
   // text sits on half rows. Spaces between blocks stay whole rows.
-  const half = opts.half === false ? unit : unit / 2;
+  // On a rhythm that is the grid itself, there is no half row.
+  const half = opts.half === false || unit / 2 < grid ? unit : unit / 2;
   const draw = opts.draw !== false;
   const layers = Object.assign({ rhythm: true, grid: true, baselines: true, bands: true, misses: true }, opts.layers || {});
 

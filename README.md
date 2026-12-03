@@ -22,7 +22,7 @@ npx skills add Onnokh/skills --skill <skill-name>
 - **[browse](skills/browse)** — Do browser work (open, read, click, fill in pages) in your own logged-in browser with [browse](https://github.com/anomalyco/browse).
 - **[computer](skills/computer)** — Control native desktop apps on macOS or Windows through their accessibility tree with the `agent-desktop` MCP or CLI.
 - **[anti-slop](skills/anti-slop)** — Sixteen rules and a screenshot checklist that keep an AI-made screen from looking generated: one dominant block, not every section a card, one primary action, no invented numbers. From [Conjure](https://conjure.design/skills).
-- **[spacing-rhythm](skills/spacing-rhythm)** — A 4px spacing scale and type sizes with line heights on 4, written down as tokens before the layout. From [Conjure](https://conjure.design/skills).
+- **[spacing-rhythm](skills/spacing-rhythm)** — A 4px spacing scale, type sizes with line heights on 4 (whole rows of the body line height on text-heavy pages), and the edge lines every container keeps, written down as tokens before the layout. From [Conjure](https://conjure.design/skills).
 - **[gridlines](skills/gridlines)** — Draw guide lines on an interface and fix every item that misses its line: shared horizontal edges, and (like [Gridlover](https://gridlover.net)) a vertical rhythm with line heights, spaces and heights on one unit. Headless audit with Playwright or a live panel. Forked from [pritamux/gridlines](https://github.com/pritamux/gridlines).
 - **[clean-copy](skills/clean-copy)** — Remove interface copy that must not be there: captions that repeat a label, hints about problems the user does not have, and warnings left from bugs that are fixed. From [Conjure](https://conjure.design/skills).
 
