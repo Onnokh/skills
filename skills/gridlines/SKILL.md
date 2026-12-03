@@ -37,9 +37,9 @@ The audit also draws the vertical rhythm with `rhythm.js` (same folder) and save
 
 It draws a clear line on every row, the 4px grid barely visible underneath, the spaces between blocks as bands with their size (blue on the rhythm, amber on the grid only, red off the grid), and dashed outlines on misses. It checks, per container:
 - every line height is a whole number of rows (text in a control only keeps to the grid);
-- every line of text starts on a row (text centred in a bar or a control is placed by its box, so the bar's height is checked instead);
+- every line of text starts on a row or a half row (text centred in a bar or a control is placed by its box, so the bar's height is checked instead);
 - control heights keep to an 8px step (they sit inside a bar or row);
-- the spaces between stacked blocks and the padding bands are whole rows;
+- the spaces between stacked blocks are whole rows, padding bands whole or half rows;
 - wide blocks start and end on a row.
 
 A miss off the grid is `MISS` (an error); on the grid but off the rhythm is `OFF`. For a dense UI on a small unit (8) with baselines on the lines, pass `text: "baseline"`.
@@ -130,7 +130,8 @@ The model is Gridlover's and Richard Rutter's ("Compose to a vertical rhythm", 2
 - **The rhythm is the body line height, on the grid.** 14/24 body: a 24px rhythm. The 4px grid stays for gaps inside one line: icon to label, tag padding.
 - **Every line height is whole rows.** On 24: 12/24, 14/24, 16/24, 20/24; larger type takes two rows: 28/48, 36/48. Each line of text then fills one row.
 - **Every space between blocks is whole rows.** On 24: 24, 48, 72. A 16px margin under a heading breaks every line after it.
-- **Heights add up.** A list row with a title and a meta line is 24 + 24 = 48, no padding. A bar (top bar, toolbar, card footer) is 48 or 72, with its controls centred in it.
+- **Padding may be a half row.** Inside a component, padding can be half the rhythm (Rutter's half-line): a list row with a title and a meta line is 12 + 24 + 24 + 12 = 72. Its edges stay on whole rows, its text sits on half rows, the same in every row. Without padding the text touches the dividers. `half: false` makes the check strict.
+- **Heights add up.** A bar (top bar, toolbar, card footer) is 48 or 72, with its controls centred in it.
 - **Controls sit inside rows.** A button, field or tag keeps an 8px step (24, 32, 40) and is centred in its bar or row; the bar takes the rhythm, not the control.
 - **Hairlines take no height.** A 1px border pushes everything below it 1px off; draw dividers as an inset `box-shadow`.
 - **Small text in a tall line box.** An inline label in a block with the body line height sits in its parent's line box. Make the parent flex, or give the label the row's line height.
