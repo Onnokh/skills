@@ -14,7 +14,7 @@ npx skills add Onnokh/skills --skill <skill-name>
 
 ## Reference
 
-- **[design](skills/design)** — Design new screens, flows and components, or review existing ones, with the `better-*` skills from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) for accessibility, layout, writing, typography, color and UI polish, set spacing with `spacing-rhythm`, avoid the generated look with `anti-slop`, and align edges with [gridlines](https://github.com/pritamux/gridlines).
+- **[design](skills/design)** — Design new screens, flows and components, or review existing ones, with the `better-*` skills from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) for accessibility, layout, writing, typography, color and UI polish, set spacing with `spacing-rhythm`, avoid the generated look with `anti-slop`, and align edges and the vertical rhythm with `gridlines`.
 - **[animation](skills/animation)** — A router for [Emil Kowalski's animation skills](https://github.com/emilkowalski/skills): build, review, audit, choreograph, gestures, performance and more, on top of his design engineering philosophy.
 - **[effect-patterns](skills/effect-patterns)** — Effect-TS conventions for services, layers, schemas, errors, config, retries, caching, streams and HTTP clients.
 - **[plan-implementation](skills/plan-implementation)** — Gather the current state from the issue tracker and local repositories, then give an ordered plan and wait for go before any work starts.
@@ -23,6 +23,7 @@ npx skills add Onnokh/skills --skill <skill-name>
 - **[computer](skills/computer)** — Control native desktop apps on macOS or Windows through their accessibility tree with the `agent-desktop` MCP or CLI.
 - **[anti-slop](skills/anti-slop)** — Sixteen rules and a screenshot checklist that keep an AI-made screen from looking generated: one dominant block, not every section a card, one primary action, no invented numbers. From [Conjure](https://conjure.design/skills).
 - **[spacing-rhythm](skills/spacing-rhythm)** — A 4px spacing scale and type sizes with line heights on 4, written down as tokens before the layout. From [Conjure](https://conjure.design/skills).
+- **[gridlines](skills/gridlines)** — Draw guide lines on an interface and fix every item that misses its line: shared horizontal edges, and (like [Gridlover](https://gridlover.net)) a vertical rhythm with line heights, spaces and heights on one unit. Headless audit with Playwright or a live panel. Forked from [pritamux/gridlines](https://github.com/pritamux/gridlines).
 - **[clean-copy](skills/clean-copy)** — Remove interface copy that must not be there: captions that repeat a label, hints about problems the user does not have, and warnings left from bugs that are fixed. From [Conjure](https://conjure.design/skills).
 
 ## Design and animation
@@ -34,18 +35,17 @@ too. One command installs all of them, globally, for every detected agent:
 npx skills add jakubkrehel/skills -g -y \
   -s better-accessibility -s better-layout -s better-writing \
   -s better-typography -s better-colors -s better-ui && \
-npx skills add pritamux/gridlines -g -y && \
 npx skills add emilkowalski/skills -g -y \
   -s animate -s choreograph -s gestures -s animation-performance \
   -s review-animations -s improve-animations \
   -s find-animation-opportunities -s remove-animations \
   -s animation-vocabulary && \
-npx skills add Onnokh/skills -g -y -s design -s animation -s clean-copy -s anti-slop -s spacing-rhythm
+npx skills add Onnokh/skills -g -y -s design -s animation -s clean-copy -s anti-slop -s spacing-rhythm -s gridlines
 ```
 
 | Router | Based on | Loads |
 | --- | --- | --- |
-| `design` | `better-interface` from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | the six `better-*` skills, `clean-copy`, `anti-slop`, `spacing-rhythm` and `gridlines` from [pritamux/gridlines](https://github.com/pritamux/gridlines) |
+| `design` | `better-interface` from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | the six `better-*` skills, `clean-copy`, `anti-slop`, `spacing-rhythm` and `gridlines` |
 | `animation` | `emil-design-eng` from [emilkowalski/skills](https://github.com/emilkowalski/skills) | the nine animation skills; Emil's full philosophy is in `PHILOSOPHY.md` |
 
 Both are MIT-licensed; each folder keeps the original `LICENSE`.
