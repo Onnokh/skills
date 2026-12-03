@@ -41,6 +41,10 @@ window.__rhythm = function (opts = {}) {
   // Controls (buttons, fields, tags) sit inside a bar or a row and are
   // placed by it; their own height only keeps to a sub-grid.
   const ctlStep = +opts.control || Math.min(unit, 8);
+  // Padding inside a component may be half a row (Rutter's half-line), so a
+  // list row is 12 + 24 + 24 + 12 = 72: its edges stay on whole rows, its
+  // text sits on half rows. Spaces between blocks stay whole rows.
+  const half = opts.half === false ? unit : unit / 2;
   const draw = opts.draw !== false;
   const layers = Object.assign({ rhythm: true, grid: true, baselines: true, bands: true, misses: true }, opts.layers || {});
 
@@ -179,7 +183,7 @@ window.__rhythm = function (opts = {}) {
       const lines = lh ? Math.max(1, Math.round(inner / lh)) : 1;
       const placed = !!(inControl(el, c) || inBar(el, c) || floating(el, c));
       if (textMode === "row") {
-        if (!placed && off(lineTop) > TOL) miss("text-row", el, lineTop, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} line starts mid-row`);
+        if (!placed && dist(lineTop, half) > TOL) miss("text-row", el, lineTop, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} line starts mid-row`);
       } else {
         for (let i = 0; i < lines; i++) baselines.push({ y: base + i * (lh || 0), left, width: right - left, on: off(base) <= TOL, placed, level: level(base) });
         if (!placed && off(base) > TOL) miss("baseline", el, base, `${r1(fs)}/${lh === null ? "normal" : r1(lh)} baseline ${r1(base)}`);
@@ -209,14 +213,16 @@ window.__rhythm = function (opts = {}) {
 
     // 2. Spaces: the vertical gaps between stacked blocks, and the padding
     //    above the first and below the last block (Gridlover's blue bands).
-    const band = (top, bottom, parent) => {
+    const band = (top, bottom, parent, padding) => {
       const h = bottom - top;
       if (h < 0.5) return;
       const px = r1(h);
       spaces[px] = (spaces[px] || 0) + 1;
       const pr = parent.getBoundingClientRect();
-      bands.push({ top: top - origin, h, left: pr.left, width: pr.width, on: off(h) <= TOL, level: level(h) });
-      if (off(h) > TOL) misses.push({ kind: "space", level: level(h), y: Math.round(top - origin), px, off: r1(off(h)), item: label(parent), note: "space off the rhythm", el: parent });
+      const step = padding ? half : unit;
+      const on = dist(h, step) <= TOL;
+      bands.push({ top: top - origin, h, left: pr.left, width: pr.width, on, level: level(h) });
+      if (!on) misses.push({ kind: padding ? "padding" : "space", level: level(h), y: Math.round(top - origin), px, off: r1(off(h)), item: label(parent), note: "space off the rhythm", el: parent });
     };
     for (const p of [c, ...c.querySelectorAll("*")]) {
       if (ours(p) || !shown(p)) continue;
@@ -236,9 +242,9 @@ window.__rhythm = function (opts = {}) {
       const cs = getComputedStyle(p);
       const innerTop = pr.top + parseFloat(cs.borderTopWidth);
       const innerBottom = pr.bottom - parseFloat(cs.borderBottomWidth);
-      if (parseFloat(cs.paddingTop) > 0) band(innerTop, rects[0].top, p);
+      if (parseFloat(cs.paddingTop) > 0) band(innerTop, rects[0].top, p, true);
       for (let i = 1; i < rects.length; i++) band(rects[i - 1].bottom, rects[i].top, p);
-      if (parseFloat(cs.paddingBottom) > 0) band(rects[rects.length - 1].bottom, innerBottom, p);
+      if (parseFloat(cs.paddingBottom) > 0) band(rects[rects.length - 1].bottom, innerBottom, p, true);
     }
 
     // 3. Blocks: wide boxes (panels, cards, rows) start and end on the grid.
@@ -290,6 +296,9 @@ window.__rhythm = function (opts = {}) {
     const lines = [];
     if (layers.rhythm)
       lines.push(`repeating-linear-gradient(to bottom, rgba(90,170,255,.75) 0 1px, transparent 1px ${unit}px)`);
+    // Half rows, faint: where padded text (12 + 24 + 24 + 12) sits.
+    if (layers.rhythm && half < unit)
+      lines.push(`repeating-linear-gradient(to bottom, transparent 0 ${half}px, rgba(90,170,255,.28) ${half}px ${half + 1}px, transparent ${half + 1}px ${unit}px)`);
     if (layers.grid && grid !== unit)
       lines.push(`repeating-linear-gradient(to bottom, rgba(255,255,255,.05) 0 1px, transparent 1px ${grid}px)`);
     if (lines.length)
