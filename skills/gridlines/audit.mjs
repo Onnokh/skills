@@ -105,5 +105,11 @@ if (rhythm) {
     for (const m of c.misses)
       console.log(`   ${m.level === "grid" ? "MISS" : "OFF "} y${m.y} ${m.kind}: ${m.px}px (${m.off}px off the rhythm)  ${m.item}${m.note ? ` — ${m.note}` : ""}`);
   }
+  const sc = rhythm[0]?.scale;
+  if (sc) {
+    console.log(`\n# Type scale: ${sc.name} (${sc.ratio}) from ${sc.body}px`);
+    console.log(`   ${sc.steps.map((x) => `${x.size}${x.off > 0.6 ? `≠${x.expected}` : ""}`).join("  ")}`);
+    for (const x of sc.off) console.log(`   OFF  ${x.size}px: the scale gives ${x.expected}px`);
+  }
   console.log(`\nrhythm capture: ${join(outDir, `${slug}-rhythm.png`)}`);
 }
