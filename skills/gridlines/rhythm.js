@@ -25,7 +25,7 @@ window.__rhythm = function (opts = {}) {
   const bodyLH = parseFloat(getComputedStyle(document.body).lineHeight);
   const unit = +opts.unit || parseFloat(root.getPropertyValue("--rhythm")) || (Number.isFinite(bodyLH) ? bodyLH : grid * 4);
   const draw = opts.draw !== false;
-  const layers = Object.assign({ grid: true, bands: true, misses: true }, opts.layers || {});
+  const layers = Object.assign({ rhythm: true, grid: false, bands: true, misses: true }, opts.layers || {});
 
   document.querySelectorAll("[data-rhythm]").forEach((n) => n.remove());
 
@@ -223,16 +223,28 @@ window.__rhythm = function (opts = {}) {
       document.body.appendChild(d);
       return d;
     };
+    // The rhythm the way Gridlover shows it: every second row a band, a
+    // line on each row. The spacing grid is a separate, fainter layer.
+    const lines = [];
+    // A stronger line every body line height, when that is a multiple of the
+    // rhythm (24 on an 8 rhythm): where the text lines land.
+    const body = Number.isFinite(bodyLH) && bodyLH > unit && off(bodyLH) <= 0.01 ? bodyLH : 0;
+    if (layers.rhythm && body)
+      lines.push(`repeating-linear-gradient(to bottom, rgba(120,190,255,.9) 0 1px, transparent 1px ${body}px)`);
+    if (layers.rhythm)
+      lines.push(
+        `repeating-linear-gradient(to bottom, rgba(90,170,255,.35) 0 1px, transparent 1px ${unit}px)`,
+        `repeating-linear-gradient(to bottom, rgba(90,170,255,.10) 0 ${unit}px, transparent ${unit}px ${unit * 2}px)`,
+      );
     if (layers.grid)
+      lines.push(`repeating-linear-gradient(to bottom, rgba(255,255,255,.10) 0 1px, transparent 1px ${grid}px)`);
+    if (lines.length)
       add({
         left: `${cr.left}px`,
         top: `${cr.top}px`,
         width: `${cr.width}px`,
         height: `${cr.height}px`,
-        backgroundImage: [
-          `repeating-linear-gradient(to bottom, rgba(90,170,255,.6) 0 1px, transparent 1px ${unit}px)`,
-          `repeating-linear-gradient(to bottom, rgba(90,170,255,.12) 0 1px, transparent 1px ${grid}px)`,
-        ].join(","),
+        backgroundImage: lines.join(","),
       });
     if (layers.bands)
       for (const b of bands) {
@@ -289,7 +301,7 @@ window.__rhythm = function (opts = {}) {
       `<b style="font-weight:600">Vertical rhythm</b>` +
       row("Grid", "grid", 2, 16, state.grid) +
       row("Rhythm", "unit", 4, 48, state.unit) +
-      `<div style="display:flex;gap:12px">${tog("grid")}${tog("bands")}${tog("misses")}</div>` +
+      `<div style="display:flex;gap:12px">${tog("rhythm")}${tog("grid")}${tog("bands")}${tog("misses")}</div>` +
       `<div style="color:${nGrid ? "#ff9a9a" : "#9fe0b0"}">${nGrid} off the grid</div>` +
       `<div style="color:${nRhythm ? "#ffd27a" : "#9fe0b0"}">${nRhythm} off the rhythm</div>` +
       `<div style="opacity:.75">Type: ${pairs.join(", ")}</div>` +
