@@ -47,12 +47,3 @@ Fix every "yes" before handing off.
 - [ ] **Dead space** at the bottom of stretched cards?
 - [ ] Swap the nouns: would this fit **any other product**?
 
-## Real references
-
-To build from what already works, connect
-[Conjure](https://conjure.design/skills): an MCP server with thousands of screens from real products, each with the
-spacing, type sizes and colours measured from its CSS. Your AI searches it before it designs. No account is necessary:
-
-```sh
-npx add-mcp https://api.conjure.design/mcp -n conjure
-```
