@@ -69,13 +69,3 @@ they can already see. Keep the consequence, cut the permission slip.
   or `cut` — and say in a few words which rung it failed. Don't rewrite copy that passes.
 - If a string is load-bearing but only in a rare state, consider whether it belongs in that
   state rather than permanently on the page.
-
-## Real references
-
-To build from what already works, connect
-[Conjure](https://conjure.design/skills): an MCP server with thousands of screens from real products, each with the
-spacing, type sizes and colours measured from its CSS. Your AI searches it before it designs. No account is necessary:
-
-```sh
-npx add-mcp https://api.conjure.design/mcp -n conjure
-```
