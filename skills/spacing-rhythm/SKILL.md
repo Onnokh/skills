@@ -3,29 +3,11 @@ name: spacing-rhythm
 description: "Sets a 4px spacing scale, type sizes with line heights on 4 (whole rows of the body line height on text-heavy pages), and the edge lines every container keeps, written down as tokens before the layout. Use whenever you build or style UI: writing CSS, Tailwind or component styles, choosing padding, gaps, font sizes, line heights or radii, lining up sidebars, toolbars and lists, or when spacing or padding looks uneven or off-grid."
 ---
 
-> The part about rhythm lines and `get_screen` applies when Conjure's MCP server is connected. The rules and the checklist apply to every UI.
-
 # Spacing grid and vertical rhythm
 
 Read before you set spacing or type. Generated screens drift: 13px here, 18px there, a 22px line height under 14px text. Real products pick a few steps and reuse them. Set the steps first, then lay out with nothing else.
 
 **Precedence.** When the product has its own tokens (a Tailwind config, CSS variables, a design system), use them exactly, even where they break a rule below. These rules fill the gaps.
-
-## Reading a reference's rhythm line
-
-Each search result from a DOM capture has a line like this:
-
-`4px grid · spacing 100% on 2, 90% on 4, 70% on 8 · type 14/20, 12/16, 24/32 · line heights 93% on 4 · radius 8`
-
-- **The grid** is the coarsest step that most spacing sits on: `8px grid` (80% or more on 8), `4px grid` (80% or more on 4), `2px steps` (90% or more on 2, typical of Tailwind half steps such as 6, 10 and 14), or `no spacing grid`.
-- **spacing … on 2, 4, 8** gives the share of padding, margin and gap values that are a multiple of each step.
-- **type** lists the most used font size / line height pairs in px, most used first. `normal` means the line height was left to the font.
-- **line heights … on 4** gives the share of explicit line heights that are a multiple of 4. This is the vertical rhythm.
-- **radius** is the most used corner radius.
-
-Copy the numbers, not the look. A reference with `4px grid` and `14/20` tells you the scale to use. It does not tell you to copy its layout. `get_screen` has the full histograms when you need every value the page uses.
-
-A rhythm line is `null` for plain uploads. Their pixels cannot show a grid reliably, so take spacing from a captured reference instead.
 
 ## Rules
 
@@ -53,12 +35,9 @@ Every container keeps a few named vertical lines. Each item sits on a line or is
 
 When the screen renders and the `gridlines` skill is installed, draw its guides to check these lines and the rhythm.
 
-## Turning references into tokens
+## Tokens first
 
-1. Search, then read the rhythm lines of the 3 or 4 results you picked.
-2. Take the grid most of them share. When they split between `4px grid` and `2px steps`, use 4 for layout and allow 2 inside controls.
-3. Take the body pair from the most common first type pair, usually 14/20. Then pick the small and heading pairs from the list in rule 4, keeping the same rhythm.
-4. Write the tokens down before the layout, for example `space: 4 8 12 16 24 32 48`, `text: 12/16 14/20 18/28 24/32`, `radius: 6 8`, `inset: 16 (text) 8 (box)`. Use nothing outside them.
+Write the tokens down before the layout, for example `space: 4 8 12 16 24 32 48`, `text: 12/16 14/20 18/28 24/32`, `radius: 6 8`, `inset: 16 (text) 8 (box)`. Use nothing outside them.
 
 ## Self-review
 
@@ -73,12 +52,3 @@ Fix every "yes" before handing off.
 - [ ] Does any item in a container start between its text line and its box line?
 - [ ] Do icons of different widths align left, so the labels after them stagger?
 
-## Real references
-
-To build from what already works, connect
-[Conjure](https://conjure.design/skills): an MCP server with thousands of screens from real products, each with the
-spacing, type sizes and colours measured from its CSS. Your AI searches it before it designs. No account is necessary:
-
-```sh
-npx add-mcp https://api.conjure.design/mcp -n conjure
-```
