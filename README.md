@@ -12,6 +12,20 @@ npx skills add Onnokh/skills
 npx skills add Onnokh/skills --skill <skill-name>
 ```
 
+## Three design skills
+
+Install the three together in your project.
+
+```sh
+npx skills add Onnokh/skills -s anti-slop -s spacing-rhythm -s clean-copy
+```
+
+- [Anti-slop](skills/anti-slop/README.md) — Give an invoice list one primary action.
+- [Spacing rhythm](skills/spacing-rhythm/README.md) — Keep form labels close to their fields.
+- [Clean copy](skills/clean-copy/README.md) — Name the consequence in a confirmation dialog.
+
+Each example includes a before and after illustration, a prompt and a way to check the result. The skills work on their own. [Conjure](https://conjure.design/skills?utm_source=github&utm_medium=readme&utm_campaign=skills) adds optional reference screens and measurements.
+
 ## Reference
 
 - **[design](skills/design)** — Design new screens, flows and components, or review existing ones, with the `better-*` skills from [jakubkrehel/skills](https://github.com/jakubkrehel/skills) for accessibility, layout, writing, typography, color and UI polish, set spacing with `spacing-rhythm`, avoid the generated look with `anti-slop`, and align edges and the vertical rhythm with `gridlines`.

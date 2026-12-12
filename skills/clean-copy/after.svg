@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240" font-family="Arial, sans-serif">
+<rect width="360" height="240" fill="#f3f6f2"/>
+<rect x="24" y="26" width="312" height="188" rx="7" fill="#fff" stroke="#d6e0da"/>
+<text x="44" y="65" font-size="19" font-weight="700" fill="#1d302d">Remove Mira?</text>
+<text x="44" y="97" font-size="15" font-weight="400" fill="#536963">Mira will lose access to this project.</text>
+<text x="44" y="118" font-size="15" font-weight="400" fill="#536963">You can invite her again.</text>
+<text x="44" y="181" font-size="14" font-weight="600" fill="#1d302d">Cancel</text>
+<rect x="192" y="159" width="123" height="34" rx="7" fill="#13614c" stroke="#13614c"/>
+<text x="205" y="181" font-size="14" font-weight="600" fill="#fff">Remove Mira</text>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240" viewBox="0 0 360 240" font-family="Arial, sans-serif">
+<rect width="360" height="240" fill="#f3f6f2"/>
+<text x="24" y="41" font-size="23" font-weight="700" fill="#1d302d">Invoices</text>
+<rect x="225" y="16" width="111" height="34" rx="7" fill="#13614c" stroke="#13614c"/>
+<text x="238" y="38" font-size="14" font-weight="600" fill="#fff">New invoice</text>
+<text x="24" y="87" font-size="14" font-weight="600" fill="#1d302d">Unpaid · 2</text>
+<text x="240" y="87" font-size="14" font-weight="500" fill="#13614c">All invoices</text>
+<rect x="24" y="103" width="312" height="1" rx="0" fill="#d6e0da" stroke="#d6e0da"/>
+<text x="24" y="124" font-size="14" font-weight="600" fill="#1d302d">Studio Moss</text>
+<text x="151" y="124" font-size="14" font-weight="400" fill="#536963">12 May</text>
+<text x="275" y="124" font-size="14" font-weight="600" fill="#1d302d">$840</text>
+<rect x="24" y="147" width="312" height="1" rx="0" fill="#d6e0da" stroke="#d6e0da"/>
+<text x="24" y="168" font-size="14" font-weight="600" fill="#1d302d">East Bay</text>
+<text x="151" y="168" font-size="14" font-weight="400" fill="#536963">18 May</text>
+<text x="275" y="168" font-size="14" font-weight="600" fill="#1d302d">$460</text>
+<text x="24" y="215" font-size="13" font-weight="400" fill="#536963">1 draft   ·   3 paid</text>
+</svg>
