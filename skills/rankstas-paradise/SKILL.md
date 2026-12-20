@@ -1,6 +1,6 @@
 ---
 name: rankstas-paradise
-description: Query and update the SEO plans, keyword demand, and Search Console results for Sleevy, Missingmounts, Printfeest, and Shadertown via the Ranksta's Paradise MCP. Use when the user asks how a site's pages or keywords are performing, which pages to optimize or create, whether pages are indexed, how much search volume a keyword has, what the SEO plan/registry contains, what was published or changed and when — and after changing a site's title, content, or internal links (log the Action).
+description: Query and update the SEO plans, keyword demand, and Search Console results for Sleevy, Missingmounts, Printfeest, and Shadertown via the Ranksta's Paradise MCP. Use when the user asks how a site's pages or keywords are performing, how much traffic comes from Google AI Overviews or AI Mode, which pages to optimize or create, whether pages are indexed, how much search volume a keyword has, what the SEO plan/registry contains, what was published or changed and when — and after changing a site's title, content, or internal links (log the Action).
 ---
 
 # Ranksta's Paradise (MCP)
@@ -33,6 +33,7 @@ Data is served from the hosted deployment, kept current by a daily server-side s
 | What queries are we seen for? | `queries` (optional `page`, `minImpressions`, `includeBrand`, `limit`, `window`) |
 | Are our pages indexed? | `registry` or `pages` — each target carries `indexed` (`indexed`/`not-indexed`/`unknown`) |
 | How much traffic over time? | `history` (optional `limit`) — daily true site totals, with visits per day |
+| How much comes from Google AI (AI Overviews, AI Mode)? | `pages` or `page` — a `googleAi` window per page; `history` — `googleAi` per day |
 | What happened today? | `today` — the only report that carries the day in progress, sales included |
 | Who is on the site right now? | `live`, `live_events` |
 | What did visitors do? What did they buy? | `events`, `revenue` |
@@ -52,6 +53,8 @@ Two absences mean different things, and neither is a zero: **no `demand` key** m
 
 - `verdict` and `reasons` are already judged by the tool's classifier — relay them; recompute nothing.
 - `trueTotals` is the real traffic (query-less daily totals). `nonBrand`/`allQueries` come from query rows, which Google strips of anonymized long-tail queries, so they undercount volume — use them for keyword progress and query analysis, `trueTotals` for "how much traffic".
+- `googleAi` is the part of `trueTotals` that came from Google's AI Overviews and AI Mode, over the same windows. It is already inside `trueTotals`, so never add the two. Google gives it no query breakdown and no position, and it does not separate AI Overviews from AI Mode, so do not attribute it to a query or a feature. The data starts on 2026-05-18. `googleAi: null` means no AI rows for that page or day (or a day before the start), not a measured zero.
+- Many `googleAi` impressions with a low CTR mean Google answers the question in its AI summary. That page needs a reason to click through, not a better ranking.
 - `totals.monthlyVolume` is the size of the addressable market — every search, **not** a traffic forecast, and not the share a first-page ranking would win.
 - `difficultyGap` is a keyword's difficulty minus the site's Domain Rating. Two vendors' scales, so read it as a rough guide and never as a verdict.
 - **Never sum word-order variants.** DataForSEO reports `traktatie 1 jaar` and `1 jaar traktatie` at the same volume because they are one clustered demand. Adding them up multiplies one audience. Dedupe to distinct concepts before you total anything.
