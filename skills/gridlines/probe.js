@@ -11,6 +11,16 @@
 window.__gridlines = function (opts = {}) {
   const draw = opts.draw !== false;
   const TOL = 1;
+  // Identify elements by position only; never export labels or page text.
+  const locator = (el) => {
+    const parts = [];
+    for (let node = el; node.parentElement; node = node.parentElement) {
+      let index = 1;
+      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) index++;
+      parts.push(`:nth-child(${index})`);
+    }
+    return [":root", ...parts.reverse()].join(" > ");
+  };
   document.querySelectorAll("[data-gridline]").forEach((n) => n.remove());
 
   const containerSelector =
@@ -99,22 +109,21 @@ window.__gridlines = function (opts = {}) {
     const walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = walker.nextNode())) {
-      const text = n.textContent.trim();
-      if (!text) continue;
+      if (!n.textContent.trim()) continue;
       const el = n.parentElement;
       if (!el || skip(el) || !shown(el)) continue;
       const box = boxOf(el, c, cr);
       if (box) {
         if (!seenBoxes.has(box)) {
           seenBoxes.add(box);
-          items.push({ r: box.getBoundingClientRect(), kind: "box", t: `[${text.slice(0, 18)}]` });
+          items.push({ r: box.getBoundingClientRect(), kind: "box", t: locator(box) });
         }
         continue;
       }
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const r of range.getClientRects())
-        if (r.width > 1) items.push({ r, kind: "text", t: text.slice(0, 18) });
+        if (r.width > 1) items.push({ r, kind: "text", t: locator(el) });
     }
 
     c.querySelectorAll("svg, img, input, [role='checkbox'], [role='switch']").forEach((el) => {
@@ -125,11 +134,11 @@ window.__gridlines = function (opts = {}) {
       if (box) {
         if (!seenBoxes.has(box)) {
           seenBoxes.add(box);
-          items.push({ r: box.getBoundingClientRect(), kind: "box", t: "[icon]" });
+          items.push({ r: box.getBoundingClientRect(), kind: "box", t: locator(box) });
         }
         return;
       }
-      items.push({ r: ink(el), kind: "icon", t: `<${el.tagName.toLowerCase()}>` });
+      items.push({ r: ink(el), kind: "icon", t: locator(el) });
     });
 
     const inside = items.filter(
@@ -237,14 +246,10 @@ window.__gridlines = function (opts = {}) {
       const v = Math.min(ins.top, ins.bottom);
       if (h < 0 || v < 0 || h > 32 || v > 32) continue;
       if (Math.abs(h - v) > 1)
-        outliers.push({ y: Math.round(r.top - cr.top), edge: "corner", px: Math.round(h), line: Math.round(v), item: (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 18) });
+        outliers.push({ y: Math.round(r.top - cr.top), edge: "corner", px: Math.round(h), line: Math.round(v), item: locator(el) });
     }
 
-    const name =
-      c.getAttribute("aria-label") ||
-      c.querySelector("h1, h2, h3, [role='heading']")?.textContent.trim().slice(0, 30) ||
-      c.dataset.slot ||
-      c.tagName.toLowerCase();
+    const name = locator(c);
     out.push({ container: name, x: Math.round(cr.left), w: Math.round(cr.width), lines, outliers, rows: rowEdges });
 
     if (draw) {

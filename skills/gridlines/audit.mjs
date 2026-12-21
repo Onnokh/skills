@@ -1,10 +1,10 @@
 // Loads a page in headless Chromium, runs probe.js, saves a 2x capture with
 // the guides drawn and the measurements as JSON, and prints a summary.
 //
-//   PW_DIR=<dir with playwright> node audit.mjs <url> <outDir> [width=1440] [prep.mjs]
+//   node audit.mjs <url> <outDir> [width=1440]
 //
-// prep.mjs (optional) default-exports async (page) => {} to open a menu,
-// switch a tab or sign in before measuring.
+// For interactive states, open the required overlay in the live browser
+// and run the probes there, or use a fixture that renders it already open.
 //
 // Optional environment:
 //   CHROMIUM_PATH  use an existing Chromium build instead of Playwright's
@@ -22,19 +22,17 @@
 //   GRID           the spacing grid under the rhythm (default 4)
 //   RHYTHM_CONTAINERS  CSS selectors for the rhythm pass (default: main,
 //                  aside and open dialogs, menus and sheets)
-import { createRequire } from "node:module";
+import { chromium } from "playwright";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const [, , url, outDir, width = "1440", prepPath] = process.argv;
-if (!url || !outDir) {
-  console.error("usage: node audit.mjs <url> <outDir> [width] [prep.mjs]");
+const [, , url, outDir, width = "1440", ...extra] = process.argv;
+if (!url || !outDir || extra.length || !/^\d+$/.test(width) || Number(width) < 1) {
+  console.error("usage: node audit.mjs <url> <outDir> [width]");
   process.exit(1);
 }
 
-const require = createRequire(join(resolve(process.env.PW_DIR || process.cwd()), "noop.js"));
-const { chromium } = require("playwright");
 const here = dirname(fileURLToPath(import.meta.url));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -52,10 +50,6 @@ const fullHeight = +process.env.HEIGHT || Math.min(
   6000,
 );
 if (fullHeight > 900) await page.setViewportSize({ width: +width, height: fullHeight });
-if (prepPath) {
-  const prep = (await import(pathToFileURL(resolve(prepPath)).href)).default;
-  await prep(page);
-}
 await page.addScriptTag({ content: readFileSync(join(here, "probe.js"), "utf8") });
 const result = await page.evaluate(
   (containers) => window.__gridlines({ containers: containers || undefined }),
