@@ -90,7 +90,16 @@ window.__rhythm = function (opts = {}) {
   const off = (v) => dist(v, unit);
   const level = (v) => (dist(v, grid) > TOL ? "grid" : "rhythm");
   const r1 = (v) => Math.round(v * 10) / 10;
-  const label = (el) => (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 24) || `<${el.tagName.toLowerCase()}>`;
+  // Identify elements by position only; never export labels or page text.
+  const locator = (el) => {
+    const parts = [];
+    for (let node = el; node.parentElement; node = node.parentElement) {
+      let index = 1;
+      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) index++;
+      parts.push(`:nth-child(${index})`);
+    }
+    return [":root", ...parts.reverse()].join(" > ");
+  };
 
   // Text inside a small box (a button, tag, field, badge) is centred in that
   // box, not set on the page's lines. Check the box instead of the text.
@@ -137,7 +146,7 @@ window.__rhythm = function (opts = {}) {
     const spaces = {};
     const bands = [];
     const baselines = [];
-    const miss = (kind, el, px, note) => misses.push({ kind, level: level(px), y: Math.round(el.getBoundingClientRect().top - origin), px: r1(px), off: r1(off(px)), item: label(el), note, el });
+    const miss = (kind, el, px, note) => misses.push({ kind, level: level(px), y: Math.round(el.getBoundingClientRect().top - origin), px: r1(px), off: r1(off(px)), item: locator(el), note, el });
 
     // 1. Type: every element that holds its own text.
     const seenControl = new Set();
@@ -203,7 +212,7 @@ window.__rhythm = function (opts = {}) {
           seenControl.add(control);
           const h = control.getBoundingClientRect().height;
           if (dist(h, ctlStep) > TOL)
-            misses.push({ kind: "control-height", level: level(h), y: Math.round(control.getBoundingClientRect().top - origin), px: r1(h), off: r1(dist(h, ctlStep)), item: label(control), note: `height off the ${ctlStep}px control step`, el: control });
+            misses.push({ kind: "control-height", level: level(h), y: Math.round(control.getBoundingClientRect().top - origin), px: r1(h), off: r1(dist(h, ctlStep)), item: locator(control), note: `height off the ${ctlStep}px control step`, el: control });
         }
         continue;
       }
@@ -229,7 +238,7 @@ window.__rhythm = function (opts = {}) {
       const step = padding ? half : unit;
       const on = dist(h, step) <= TOL;
       bands.push({ top: top - origin, h, left: pr.left, width: pr.width, on, level: level(h) });
-      if (!on) misses.push({ kind: padding ? "padding" : "space", level: level(h), y: Math.round(top - origin), px, off: r1(off(h)), item: label(parent), note: "space off the rhythm", el: parent });
+      if (!on) misses.push({ kind: padding ? "padding" : "space", level: level(h), y: Math.round(top - origin), px, off: r1(off(h)), item: locator(parent), note: "space off the rhythm", el: parent });
     };
     for (const p of [c, ...c.querySelectorAll("*")]) {
       if (ours(p) || !shown(p)) continue;
@@ -272,10 +281,7 @@ window.__rhythm = function (opts = {}) {
       return true;
     });
 
-    const name =
-      c.getAttribute("aria-label") ||
-      c.querySelector("h1, h2, h3, [role='heading']")?.textContent.trim().slice(0, 30) ||
-      c.tagName.toLowerCase();
+    const name = locator(c);
     const sortCount = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}×${n}`);
     out.push({
       container: name,
@@ -381,7 +387,7 @@ window.__rhythm = function (opts = {}) {
     o.scale = scale;
     for (const x of scale?.off || []) {
       const el = sizes.get(x.size);
-      if (el && o.container && el.isConnected) o.misses.push({ kind: "scale", level: "rhythm", y: 0, px: x.size, off: x.off, item: label(el), note: `${x.size}px is off the ${scale.name} scale (${x.expected}px)` });
+      if (el && o.container && el.isConnected) o.misses.push({ kind: "scale", level: "rhythm", y: 0, px: x.size, off: x.off, item: locator(el), note: `${x.size}px is off the ${scale.name} scale (${x.expected}px)` });
     }
     break;
   }
